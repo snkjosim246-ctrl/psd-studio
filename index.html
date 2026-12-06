@@ -549,6 +549,10 @@
     .op-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
     .op-chip { border: 1px solid rgba(255,255,255,.18); background: #10151d; color: #e2e8f0; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .op-chip.active { border-color: #e9b44c; color: #e9b44c; background: rgba(233,180,76,.08); }
+    .promo-phrases { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 10px 0 2px; }
+    .promo-group-label { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8fa3bd; margin: 4px 4px 0 10px; }
+    .promo-group-label:first-child { margin-left: 0; }
+    .promo-chip { border-style: dashed; }
     .op-module-name { font-size: 12.5px; font-weight: 700; color: #e9b44c; align-self: center; }
     .op-module-panel { margin: 4px 0 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 10px; background: #0d1117; }
     .op-module-panel input { width: 100%; }
@@ -702,6 +706,7 @@
         </select>
       </div>
       <textarea id="opPromptInput" placeholder="e.g. Business agency Facebook post, yellow background, businessman photo on the left, headline BUSINESS SOLUTIONS AGENCY, services list with prices, phone +1 555 012 3456"></textarea>
+      <div class="promo-phrases" id="opPromoPhrases" aria-label="Promo phrases quick pick"></div>
       <button type="button" id="opGenerateBtn" class="btn-primary w-full" style="margin-top:10px;">Generate PSD</button>
       <div class="op-progress" id="opProgress">
         <div class="op-bar"><i></i></div>
@@ -785,6 +790,7 @@
             <span id="generateBtnText">Generate with AI (API)</span>
           </button>
         </div>
+        <div class="promo-phrases" id="createPromoPhrases" aria-label="Promo phrases quick pick"></div>
         <div class="edit-strip">
           <button type="button" id="instantRenderBtn" class="btn-secondary btn-sm">↻ Refine Artwork</button>
           <button type="button" id="undoPromptBtn" class="btn-secondary btn-sm" style="display: none;">↩ Undo</button>
@@ -1124,7 +1130,7 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>About</h3>
-        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.4 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit · v4.3 edge containment (nothing clipped at the canvas edge), grain under the photo, commercial photo gate + full-bleed photo zones) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
+        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.5 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit · v4.3 edge containment (nothing clipped at the canvas edge), grain under the photo, commercial photo gate + full-bleed photo zones · v4.5 output-quality release: a procedural decoration library — ornamental border frames, award seals with ribbons, diamond dividers, skill & data bars, numbered step circles, dotted price leaders, laurel branches and stat cards — drawn as genuine vector shape layers on ANY design, richer composition guidance for every category, promo-phrase quick-pick chips, 300 DPI business cards) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
         <button type="button" id="settingsAboutBtn" class="btn-secondary btn-sm">About PSD Export</button>
       </section>
 
@@ -29041,7 +29047,7 @@ module.exports = ZStream;
       { id: 'billboard', w: 3840, h: 960, label: 'Billboard 3840×960' },
       { id: 'email', w: 1200, h: 1600, label: 'Email 1200×1600' }
     ];
-    const PRINT_CANVAS_IDS = ['a4', 'letter', 'flyer', 'book', 'a4l', 'invite', 'idcard'];
+    const PRINT_CANVAS_IDS = ['a4', 'letter', 'flyer', 'book', 'a4l', 'invite', 'idcard', 'card']; // v4.5: 'card' added — 1050x600 IS the 300 DPI business-card size
     /* ================================================================
        MODULE REGISTRY (v4.1) — the plugin architecture.
        Every module is DATA: { label, sizes[], guidance, keywords[] }.
@@ -29055,22 +29061,22 @@ module.exports = ZStream;
       productad: { label: 'Product Advertisement', sizes: ['post', 'pad', 'wide'], keywords: ['product ad', 'product advertisement', 'advertisement design'], guidance: 'Product hero zone (photo slot) occupying 40-60% of the canvas, headline above or beside it, 2-4 short benefit lines as a list, an offer/price badge (ellipse or pill shape + badge text), and a CTA pill near the bottom. Never sparse: headline, offer badge, photo slot, benefit list and CTA are all required — at least 8 elements.' },
       packaging: { label: 'Packaging & Mockup', sizes: ['post', 'studio43'], keywords: ['packaging mockup', 'box mockup', 'package presentation'], guidance: 'Clean presentation layout: one large central replaceable image layer zone for the package/product shot, logo text at the top, product-name headline, and a small feature list. The image zone is a replaceable layer, never a smart object.' },
       business:  { label: 'Business & Corporate', sizes: ['wide', 'post', 'flyer', 'card'], keywords: ['business agency', 'corporate', 'company profile', 'agency post'], guidance: 'Conservative grid: logo text in a top corner, headline left-aligned, a structured services list inside a card-shaped zone, and a contact bar with phone/website along the bottom. Restrained palette: deep navy or charcoal plus one accent colour.' },
-      food:      { label: 'Restaurant & Food', sizes: ['post', 'flyer', 'pad'], keywords: ['restaurant', 'food promo', 'coffee shop', 'cafe', 'bakery', 'menu promo'], guidance: 'Warm appetising palette. Menu-style designs: title at the top and a priced list (lines like "Grilled Salmon — $18") in one column inside a card zone. Promo designs: photo slot for the dish, an offer badge, and an order contact bar. Promo posters need at least 8 elements: headline, photo, price/offer badge, a menu or info list block, and a CTA or order bar — never a photo and a headline alone with an empty middle.' },
+      food:      { label: 'Restaurant & Food', sizes: ['post', 'flyer', 'pad'], keywords: ['restaurant', 'food promo', 'coffee shop', 'cafe', 'bakery', 'menu promo'], guidance: 'Warm appetising palette. FULL MENUS (the prompt asks for a menu or price list): the restaurant name as the headline at the top with a small tagline line, then the items grouped under category header texts (Starters, Mains, Desserts) — ONE "list" text per category whose lines are "Item Name — $12" (dish and price in the same line), one large card shape behind the whole menu body, and one "priceLeader" decor per item row: a dotted line in the gap between the dish name and its price, placed at that row\u2019s y (row i of a list sits at listY + i \u00d7 size \u00d7 lineHeight, where listY is the list text\u2019s y) spanning most of the column width. Two columns of categories on wide canvases, one column on portrait. Promo designs (not menus): photo slot for the dish, an offer badge, and an order contact bar; at least 8 elements — headline, photo, price/offer badge, a menu or info list block, and a CTA or order bar — never a photo and a headline alone with an empty middle.' },
       event:     { label: 'Event & Poster', sizes: ['poster', 'post', 'wide'], keywords: ['event poster', 'concert', 'party flyer', 'festival', 'conference'], guidance: 'Poster hierarchy: the event name as an oversized headline, date and venue as strong subheadline lines, supporting details as a list. High contrast and dramatic diagonal or radial shapes.' },
-      resume:    { label: 'Resume & CV', sizes: ['a4', 'letter'], keywords: ['resume', 'cv', 'curriculum vitae', 'job application'], guidance: 'A document, NOT an ad: light background, a coloured sidebar shape about 30% wide on the left holding a contact list, and a main column with the person name as the headline at the top, then section titles and body lines for Profile, Experience, Education and Skills. Body text 34-44px at this canvas size, generous margins, no giant display type.' },
+      resume:    { label: 'Resume & CV', sizes: ['a4', 'letter'], keywords: ['resume', 'cv', 'curriculum vitae', 'job application'], guidance: 'A document, NOT an ad: light background (white or very pale), a coloured sidebar shape about 30% wide on the left holding a contact list and the SKILLS — show each skill as a small label text with a "skillBar" decor directly under it (e.g. Digital Marketing 90, SEO & Analytics 85, Content Strategy 80, Social Media 88). Each skill gets its OWN separate label text placed just above its OWN bar - never one combined list block laid across the bars. Main column: the person name as the headline at the top, a job-title line under it, then section titles (Profile, Experience, Education), each followed by body lines. Experience entries MUST carry date ranges and employers, e.g. "2021 — Present · Senior Marketing Executive — BrightAds Ltd", with 1-2 short achievement lines per job. Body text 34-44px at this canvas size, generous margins, no giant display type. A small circle photo slot at the top of the sidebar is acceptable; otherwise no photo.' },
       branding:  { label: 'Apparel & Branding Mockup', sizes: ['card', 'post', 'pad'], keywords: ['branding mockup', 'brand identity', 'apparel mockup', 't-shirt mockup', 'tshirt'], guidance: 'Business cards use the small landscape card canvas with two zones: a logo/name zone and a contact zone, minimal shapes. Apparel presentations use a central replaceable image layer for the garment with a brand headline and small caption lines.' },
       website:   { label: 'Website & UI', sizes: ['wide', 'hero', 'mobile'], keywords: ['website hero', 'landing page', 'ui design', 'app screen', 'web design'], guidance: 'Landing/hero composition: a top nav strip (logo text left, small menu words right), headline plus subtext on one side, a CTA button (rounded-rect shape with cta text on top of it), and a product/app photo slot on the opposite side. Mobile screens stack in a single column.' },
       background:{ label: 'Background & Effects', sizes: ['wide', 'post', 'story'], keywords: ['background design', 'texture background', 'backdrop', 'wallpaper'], guidance: 'A pure background/texture design: layered gradient plus shapes only, with little or no text (at most one small line). The shapes and gradient ARE the design.' },
       magazine:  { label: 'Magazine / Newspaper', sizes: ['a4', 'poster'], keywords: ['magazine', 'newspaper', 'cover story', 'editorial'], guidance: 'Cover: masthead logo text across the top, one dominant cover photo slot, 3-4 cover lines (short bold texts) around it, small barcode/print line at a bottom corner. Newspaper style: a headline band over multi-column body text lines.' },
       bookcover: { label: 'Book Cover', sizes: ['book', 'ebook'], keywords: ['book cover', 'novel cover', 'book design'], guidance: 'Keep ALL text at least 8% inside the edges (spine-safe margins). Title in the top third as the headline, author name near the bottom, one strong photo slot or a bold typographic treatment, genre-appropriate palette.' },
       ebookcover:{ label: 'E-book Cover', sizes: ['ebook', 'book'], keywords: ['ebook', 'e-book', 'kindle', 'ebook cover'], guidance: 'Thumbnail-legible design: very large title (readable at 200px wide), high contrast, one simple focal photo slot or shape, almost no small text.' },
-      certificate:{ label: 'Certificate', sizes: ['a4l', 'a4'], keywords: ['certificate', 'diploma', 'award certificate', 'appreciation'], guidance: 'Formal landscape layout: a decorative border frame made of thin rect shapes inset from the edges, the word CERTIFICATE as a centred headline, recipient name as the largest text below it, one body line, an ellipse seal/badge shape, and two signature lines (small texts) at the bottom corners. Elegant restrained palette (navy/gold or maroon/gold).' },
+      certificate:{ label: 'Certificate', sizes: ['a4l', 'a4'], keywords: ['certificate', 'diploma', 'award certificate', 'appreciation'], guidance: 'Formal landscape layout. ORNAMENT IS REQUIRED — a real certificate is recognised by its drawn decoration, so use the decor library: one "borderFrame" decor inset about 4% from the canvas edges (gold), one "seal" decor with ribbon tails placed bottom-centre or lower-right, and one "divider" decor under the headline. Hierarchy: a small letter-spaced kicker at the top, the word CERTIFICATE as the large headline, a small line like "This certificate is proudly presented to", the RECIPIENT NAME as the largest text, one body line naming the honour and the company, then TWO signature blocks at the bottom corners — each a name text with a role line under it (e.g. "HR Manager", "Managing Director") and a thin divider decor or thin rect as the signature line just above the name. Elegant restrained palette (ivory background with navy + gold, or deep navy with gold). NO photo slot, no glow spots.' },
       invitation:{ label: 'Invitation Card', sizes: ['invite', 'pad'], keywords: ['invitation', 'wedding invitation', 'invite card', 'birthday invitation'], guidance: 'Elegant centred stack: small kicker line at top, the names/event as the headline, date and venue as subheadline lines, a thin divider shape, RSVP contact line at the bottom. Soft palette, generous white space.' },
-      businesscard:{ label: 'Business Card', sizes: ['card'], keywords: ['business card', 'visiting card', 'name card'], guidance: 'Two-zone small landscape card: one zone with logo text + person name as headline + role line; the other zone with contact lines (phone, email, website) in small type and one accent shape. Nothing touches the trim edge — keep 6% margins.' },
+      businesscard:{ label: 'Business Card', sizes: ['card'], keywords: ['business card', 'visiting card', 'name card'], guidance: 'Two-zone small landscape card (1050x600 at 300 DPI): LEFT zone — a logo mark (use a small "seal" decor as the logo emblem, or a bold logo text), the person name as the headline and their role line under it. RIGHT zone — contact rows as small contact texts (phone, email, website, address), an iconRow if it fits, and one accent band shape along the left or bottom edge; optional "cornerBrackets" decor framing the logo zone. Restrained premium palette (navy + gold, charcoal + copper, or white + one accent). Nothing touches the trim edge — keep 6% margins. NO photo slot.' },
       idcard:    { label: 'ID Card', sizes: ['idcard'], keywords: ['id card', 'identity card', 'employee card', 'student id'], guidance: 'Small card: organisation logo text on a top band shape, photo slot on the left, name as headline, role and ID-number lines, one stripe/accent shape. Compact and clean.' },
       packagelabel:{ label: 'Packaging Label', sizes: ['post', 'label', 'studio43'], keywords: ['label design', 'packaging label', 'bottle label', 'sticker label', 'jar label'], guidance: 'Label layout: brand logo text at top, product name as the central headline, variant/weight line under it, 2-3 small feature lines, tiny legal lines along the bottom edge. Bold shelf contrast.' },
       catalog:   { label: 'Product Catalog', sizes: ['a4', 'letter'], keywords: ['catalog', 'catalogue', 'product catalog', 'price list design'], guidance: 'Grid page: title band at top, then 4-6 product zones drawn as shapes in two columns, each zone paired with a name line and a price line (use list texts), page-number/footer line at the bottom. One photo slot may feature the hero product.' },
-      infographic:{ label: 'Infographic', sizes: ['infographic', 'poster'], keywords: ['infographic', 'data poster', 'statistics design', 'chart poster'], guidance: 'Tall vertical flow: title at the top, then 4-6 stacked sections; each section has one big number/stat as a headline-sized text plus 1-2 short body lines, separated by accent shapes. Alternate accent colours per section.' },
+      infographic:{ label: 'Infographic', sizes: ['infographic', 'poster'], keywords: ['infographic', 'data poster', 'statistics design', 'chart poster'], guidance: 'Tall vertical flow: title headline at the top, one intro line, then 4-6 stacked sections with a clear visual system. For a PROCESS (steps, how-to, journey): one "stepCircle" decor per step down the left side (numbers 1, 2, 3...), each with a step title text and 1-2 short body lines to its right. For STATISTICS: "statCard" decor blocks, each holding ONE huge number (headline role, e.g. "87%") with a label line under it, plus "skillBar" decor items used as horizontal data bars with a small label text above each bar. Alternate accent colours per section, keep one calm background, and end with a small footer/source line.' },
       presentation:{ label: 'Presentation Slide', sizes: ['wide'], keywords: ['presentation', 'slide deck', 'pitch deck', 'powerpoint'], guidance: 'Slide layout: title top-left, 3-4 bullet lines as a list in the left two-thirds, one chart-like shape block or photo slot on the right, small footer line with company/page.' },
       realestateflyer:{ label: 'Real Estate Flyer', sizes: ['flyer', 'post'], keywords: ['real estate', 'property flyer', 'house for sale', 'apartment sale', 'flat for sale'], guidance: 'Large property photo slot across the top half, price as a badge or headline, feature list (beds, baths, area) in a card zone, agent contact bar at the bottom.' },
       travelflyer:{ label: 'Travel Flyer', sizes: ['flyer', 'poster'], keywords: ['travel flyer', 'tour package', 'vacation', 'holiday package', 'travel agency'], guidance: 'Destination photo slot dominating the top, place name as headline, package price badge, short itinerary list, booking contact bar.' },
@@ -29106,6 +29112,54 @@ module.exports = ZStream;
     const PROMPT_ICON_GLYPH = { facebook: 'f', instagram: 'ig', x: 'x', linkedin: 'in', phone: 'phone', web: 'web', mail: 'mail' };
     const PROMPT_LAYER_NAMES = { lights: 'Lights & Glow', typography: 'Typography', artwork: 'Photo — Replaceable Image Layer', structure: 'Shapes', background: 'Background' };
     const PROMPT_ROLE_LABELS = { kicker: 'Kicker', headline: 'Headline', subheadline: 'Subheadline', body: 'Body', list: 'List', contact: 'Contact', logo: 'Logo', badge: 'Badge', cta: 'CTA' };
+
+    /* ---------- v4.5: promo phrases quick-pick ----------
+       Jasim's 22 ready-made promo lines, grouped. One tap inserts the
+       phrase into the prompt as a quoted instruction; the prompt-create
+       engine already honours quoted user text verbatim, so the phrase
+       lands as the design's headline or offer badge — no parallel
+       text system. The user can always still type freely. */
+    const PROMO_PHRASE_GROUPS = [
+      { label: 'Sale & Offers', phrases: ['Mega Sale', 'Special Offer', 'Flash Sale', 'Big Discount', 'Super Saver', 'Best Deal', 'Clearance Sale', 'Buy One Get One', 'Limited Time', 'Exclusive Offer'] },
+      { label: 'Festive & Seasonal', phrases: ['Happy New Year', 'New Year Sale', 'Season Greetings', 'Eid Mubarak', 'Ramadan Kareem', 'Happy Holidays', 'Festival Offer'] },
+      { label: 'Launch & CTA', phrases: ['Coming Soon', 'Grand Opening', 'New Arrival', "Don't Miss Out", 'Order Now'] }
+    ];
+    function promoPhraseClause(phrase) {
+      return 'Include the text "' + phrase + '" prominently in the design, word for word, as the headline or the offer badge.';
+    }
+    function insertPromoPhrase(textarea, phrase) {
+      if (!textarea) return;
+      const cur = textarea.value.trim().replace(/[\s.]+$/, '');
+      textarea.value = cur ? cur + '. ' + promoPhraseClause(phrase) : 'Create a promotional design for a shop. ' + promoPhraseClause(phrase);
+      try { textarea.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* noop */ }
+      textarea.focus();
+    }
+    function renderPromoPhraseChips() {
+      const targets = [
+        { box: document.getElementById('opPromoPhrases'), input: () => document.getElementById('opPromptInput') },
+        { box: document.getElementById('createPromoPhrases'), input: () => document.getElementById('promptInput') }
+      ];
+      for (const t of targets) {
+        if (!t.box || t.box.dataset.done) continue;
+        t.box.dataset.done = '1';
+        for (const g of PROMO_PHRASE_GROUPS) {
+          const lab = document.createElement('span');
+          lab.className = 'promo-group-label';
+          lab.textContent = g.label;
+          t.box.appendChild(lab);
+          for (const p of g.phrases) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'op-chip promo-chip';
+            b.textContent = p;
+            b.dataset.phrase = p;
+            b.addEventListener('click', () => insertPromoPhrase(t.input(), p));
+            t.box.appendChild(b);
+          }
+        }
+      }
+    }
+    try { renderPromoPhraseChips(); } catch (e) { /* chips are an enhancement; never block boot */ }
 
     function isPromptMode() { return state.mode === 'prompt'; }
     function promptCanvasById(id) { return PROMPT_CANVASES.find(c => c.id === id) || null; }
@@ -29163,6 +29217,293 @@ module.exports = ZStream;
       if (!Number.isFinite(n)) return dflt;
       return Math.min(hi, Math.max(lo, n));
     }
+    /* ---------- v4.5: curated commercial palettes ---------- */
+    const PROMPT_PALETTES = [
+      { name: 'Sale Energy', slots: { background: '#B91C1C', panel: '#111827', accent: '#FACC15', ink: '#FFFFFF', soft: '#FDE68A' } },
+      { name: 'Festival Gold', slots: { background: '#4A0E0E', panel: '#7F1D1D', accent: '#D4AF37', ink: '#FFF7E0', soft: '#E7C873' } },
+      { name: 'Luxury Noir', slots: { background: '#0B0B0D', panel: '#17171C', accent: '#C9A227', ink: '#F5EFE0', soft: '#9C958A' } },
+      { name: 'Heritage Gold', slots: { background: '#FDFBF5', panel: '#FFFFFF', accent: '#B08D2E', ink: '#2E2A26', soft: '#8A7B5C' } },
+      { name: 'Corporate Trust', slots: { background: '#0F2B52', panel: '#FFFFFF', accent: '#38BDF8', ink: '#FFFFFF', soft: '#C7D6EA' } },
+      { name: 'Fresh Food', slots: { background: '#14532D', panel: '#FFF7E6', accent: '#F97316', ink: '#FFF7E6', soft: '#BBF7D0' } },
+      { name: 'Tech Neon', slots: { background: '#0A1030', panel: '#131C4A', accent: '#22D3EE', ink: '#F0F7FF', soft: '#A78BFA' } },
+      { name: 'Beauty Blush', slots: { background: '#FBF3EF', panel: '#FFFFFF', accent: '#C4707E', ink: '#2B2320', soft: '#A08C85' } },
+      { name: 'Eid Emerald', slots: { background: '#064E3B', panel: '#0B6B4F', accent: '#D4AF37', ink: '#FFF9E8', soft: '#A7F3D0' } },
+      { name: 'Ramadan Night', slots: { background: '#0B1E3F', panel: '#12295A', accent: '#D9A441', ink: '#F7EFDC', soft: '#C9B48A' } },
+      { name: 'Wedding Ivory', slots: { background: '#FAF6EF', panel: '#FFFFFF', accent: '#C9A227', ink: '#3E3A34', soft: '#D8A7B1' } },
+      { name: 'Medical Clean', slots: { background: '#F4FAFA', panel: '#FFFFFF', accent: '#0E7C7B', ink: '#1F2A37', soft: '#64748B' } },
+      { name: 'Fitness Power', slots: { background: '#0A0A0A', panel: '#1C1C1E', accent: '#A3E635', ink: '#FFFFFF', soft: '#A1A1AA' } }
+    ];
+    const PALETTE_NEUTRALS = ['#000000', '#FFFFFF'];
+    function paletteByName(name) {
+      if (!name) return null;
+      const want = String(name).trim().toLowerCase();
+      return PROMPT_PALETTES.find(p => p.name.toLowerCase() === want) || null;
+    }
+    function paletteHexSet(pal) { return new Set(Object.values(pal.slots).map(h => h.toUpperCase())); }
+    function hexToRgbArr(hex) { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+    function colorFamilyId(hex) {
+      try {
+        const [r, g, b] = hexToRgbArr(hex).map(v => v / 255);
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+        const s = d === 0 ? 0 : (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn));
+        if (s < 0.16 || l < 0.05 || l > 0.96) return 'neutral';
+        let h = 0;
+        if (d !== 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+        return 'h' + (Math.round(h / 30) % 12);
+      } catch (e) { return 'neutral'; }
+    }
+    function nearestPaletteHex(hex, pal) {
+      const [r, g, b] = hexToRgbArr(hex);
+      let best = null, bestD = Infinity;
+      for (const cand of Object.values(pal.slots)) {
+        const [cr, cg, cb] = hexToRgbArr(cand);
+        const dist = (r - cr) * (r - cr) + (g - cg) * (g - cg) + (b - cb) * (b - cb);
+        if (dist < bestD) { bestD = dist; best = cand; }
+      }
+      return best;
+    }
+    function pickPaletteForSpec(spec) {
+      const hay = (spec.category + ' ' + spec.texts.map(t => t.lines.join(' ')).join(' ')).toLowerCase();
+      const rules = [
+        ['Eid Emerald', ['eid', 'mubarak']], ['Ramadan Night', ['ramadan', 'kareem', 'iftar']],
+        ['Wedding Ivory', ['wedding', 'invitation', 'bride', 'marriage']],
+        ['Heritage Gold', ['certificate', 'award', 'diploma', 'appreciation', 'achievement']],
+        ['Medical Clean', ['medical', 'clinic', 'doctor', 'health', 'dental', 'hospital']],
+        ['Fitness Power', ['fitness', 'gym', 'workout', 'sport', 'training']],
+        ['Tech Neon', ['tech', 'gaming', 'crypto', 'software', 'app launch']],
+        ['Beauty Blush', ['beauty', 'cosmetic', 'salon', 'skincare', 'fashion']],
+        ['Fresh Food', ['food', 'restaurant', 'burger', 'pizza', 'menu', 'cafe', 'coffee', 'kitchen']],
+        ['Sale Energy', ['sale', 'discount', 'offer', 'deal', 'clearance', 'promo', '% off']],
+        ['Festival Gold', ['festival', 'new year', 'holiday', 'celebration', 'diwali', 'christmas']],
+        ['Luxury Noir', ['luxury', 'premium', 'perfume', 'jewel']],
+        ['Corporate Trust', ['business', 'corporate', 'agency', 'finance', 'resume', 'consult']]
+      ];
+      for (const [name, keys] of rules) if (keys.some(k => hay.includes(k))) return paletteByName(name);
+      return paletteByName('Corporate Trust');
+    }
+    function enforceSpecPalette(spec) {
+      let pal = paletteByName(spec.paletteRaw);
+      if (!pal) pal = pickPaletteForSpec(spec);
+      spec.palette = pal.name;
+      const set = paletteHexSet(pal);
+      let snaps = 0;
+      const snap = (hex) => {
+        if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+        const up = hex.toUpperCase();
+        if (set.has(up) || PALETTE_NEUTRALS.includes(up)) return hex;
+        snaps++;
+        return nearestPaletteHex(hex, pal);
+      };
+      if (spec.background) {
+        if (spec.background.color) spec.background.color = snap(spec.background.color);
+        if (Array.isArray(spec.background.stops)) spec.background.stops = spec.background.stops.map(snap);
+      }
+      for (const sh of spec.shapes) { sh.color = snap(sh.color); if (sh.borderColor) sh.borderColor = snap(sh.borderColor); }
+      for (const t of spec.texts) t.color = snap(t.color);
+      if (spec.iconRow) { spec.iconRow.color = snap(spec.iconRow.color); if (spec.iconRow.badge) spec.iconRow.badge = snap(spec.iconRow.badge); }
+      if (Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) g.color = snap(g.color);
+      spec.paletteSnaps = snaps;
+      return pal;
+    }
+    function finalPalettePass(spec) {
+      const pal = paletteByName(spec.palette);
+      if (!pal) return;
+      const set = paletteHexSet(pal);
+      const inPal = (hex) => typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex) || set.has(hex.toUpperCase()) || PALETTE_NEUTRALS.includes(hex.toUpperCase());
+      if (spec.background) {
+        if (spec.background.color && !inPal(spec.background.color)) spec.background.color = nearestPaletteHex(spec.background.color, pal);
+        if (Array.isArray(spec.background.stops)) spec.background.stops = spec.background.stops.map(h => inPal(h) ? h : nearestPaletteHex(h, pal));
+      }
+      for (const sh of spec.shapes) {
+        if (!inPal(sh.color)) { sh.color = nearestPaletteHex(sh.color, pal); spec.paletteSnaps = (spec.paletteSnaps || 0) + 1; }
+        if (sh.borderColor && !inPal(sh.borderColor)) sh.borderColor = nearestPaletteHex(sh.borderColor, pal);
+      }
+      if (spec.iconRow) {
+        if (!inPal(spec.iconRow.color)) spec.iconRow.color = nearestPaletteHex(spec.iconRow.color, pal);
+        if (spec.iconRow.badge && !inPal(spec.iconRow.badge)) spec.iconRow.badge = nearestPaletteHex(spec.iconRow.badge, pal);
+      }
+      if (Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) if (!inPal(g.color)) g.color = nearestPaletteHex(g.color, pal);
+      // Texts: snap to the palette/neutral candidate with the BEST contrast
+      // against what is actually behind the text, so the palette rule and
+      // the contrast rule hold at the same time.
+      const cands = [...new Set([...Object.values(pal.slots), '#000000', '#FFFFFF'])];
+      for (const t of spec.texts) {
+        if (inPal(t.color)) continue;
+        let under = '#ffffff';
+        try { under = vgBackgroundUnder(spec, vgTextBox(spec, t)) || '#ffffff'; } catch (e) { /* keep default */ }
+        let best = null, bestRatio = -1;
+        for (const c of cands) { const r = vgContrastRatio(c, under); if (r > bestRatio) { bestRatio = r; best = c; } }
+        if (best) { t.color = best; spec.paletteSnaps = (spec.paletteSnaps || 0) + 1; }
+      }
+    }
+    function repairSpecTypography(spec) {
+      const W = spec.canvas.w;
+      const headMin = Math.round(W * 0.06), bodyMin = Math.round(W * 0.018);
+      for (const t of spec.texts) {
+        if (t.role === 'headline' && t.size < headMin) t.size = headMin;
+        else if ((t.role === 'body' || t.role === 'list') && t.size < bodyMin) t.size = bodyMin;
+      }
+    }
+
+    /* ---------- v4.5: procedural decoration library ----------
+       Spec-invokable drawn ornaments, available to EVERY category. The
+       layout model requests them via a "decor" list in the spec; each item
+       expands HERE (inside validation, before the scale repair and the
+       visual/edge guards) into primitive shapes — and occasionally texts —
+       that flow through the exact same render, guard and PSD pipeline as
+       model shapes. Every primitive exports as a genuine vector shape
+       layer (ag-psd fill + vector mask) with a professional layer name. */
+    const DECOR_TYPES = ['borderFrame', 'divider', 'seal', 'skillBar', 'stepCircle', 'priceLeader', 'laurel', 'cornerBrackets', 'statCard', 'quoteMark', 'star', 'priceTag'];
+    function decorShape(props) {
+      return Object.assign({ type: 'rect', color: '#e9b44c', opacity: 1, x: 0, y: 0, w: 10, h: 10, radius: 0, shadow: false, glow: false, borderW: 0, borderColor: '#ffffff', flat: true }, props);
+    }
+    function expandDecorIntoSpec(spec, rawDecor, W, H) {
+      if (!Array.isArray(rawDecor) || !rawDecor.length) return;
+      const items = rawDecor.slice(0, 10);
+      let budget = 40; // primitive budget across all decor items
+      // Per-item cost is checked BEFORE drawing: an ornament is drawn whole
+      // or not at all — half a laurel or a frameless corner looks broken.
+      const decorCost = d => d.type === 'borderFrame' ? (d.corners === false ? 8 : 12)
+        : d.type === 'seal' ? 5
+        : d.type === 'divider' ? 3
+        : d.type === 'skillBar' ? 2
+        : d.type === 'stepCircle' ? 2
+        : d.type === 'priceLeader' ? 1
+        : d.type === 'laurel' ? Math.round(clampNum(d.leaves, 4, 9, 6)) * 2
+        : d.type === 'cornerBrackets' ? 8
+        : d.type === 'statCard' ? 2
+        : d.type === 'star' ? 1
+        : d.type === 'priceTag' ? 2 : 0;
+      const addShape = s => { if (budget > 0) { spec.shapes.push(s); budget--; } };
+      const addText = t => { spec.texts.push(t); };
+      for (const d of items) {
+        if (!d || typeof d !== 'object' || !DECOR_TYPES.includes(d.type)) continue;
+        if (decorCost(d) > budget) continue;
+        const color = normHex(d.color, '#e9b44c');
+        const color2 = normHex(d.color2, color);
+        const x = clampNum(d.x, 0, W, 0), y = clampNum(d.y, 0, H, 0);
+        if (d.type === 'borderFrame') {
+          const w = clampNum(d.w, 80, W, W * 0.9), h = clampNum(d.h, 80, H, H * 0.9);
+          const wt = Math.round(clampNum(d.weight, 1.5, 26, Math.max(3, W * 0.0035)));
+          const gap = Math.round(clampNum(d.gap, wt + 5, 140, wt * 4.5));
+          const frame = (inset, tag) => {
+            const fx = x + inset, fy = y + inset, fw = w - inset * 2, fh = h - inset * 2;
+            if (fw < 30 || fh < 30) return;
+            addShape(decorShape({ name: 'Decor · Border Frame — ' + tag + ' Top', color, x: fx, y: fy, w: fw, h: wt, decor: 'borderFrame' }));
+            addShape(decorShape({ name: 'Decor · Border Frame — ' + tag + ' Bottom', color, x: fx, y: fy + fh - wt, w: fw, h: wt, decor: 'borderFrame' }));
+            addShape(decorShape({ name: 'Decor · Border Frame — ' + tag + ' Left', color, x: fx, y: fy, w: wt, h: fh, decor: 'borderFrame' }));
+            addShape(decorShape({ name: 'Decor · Border Frame — ' + tag + ' Right', color, x: fx + fw - wt, y: fy, w: wt, h: fh, decor: 'borderFrame' }));
+          };
+          frame(0, 'Outer');
+          frame(gap, 'Inner');
+          if (d.corners !== false) {
+            const ds = wt * 3.4;
+            const diamond = (cx, cy, tag) => addShape(decorShape({ name: 'Decor · Border Frame — Corner ' + tag, type: 'polygon', color, points: [[cx, cy - ds / 2], [cx + ds / 2, cy], [cx, cy + ds / 2], [cx - ds / 2, cy]], x: cx - ds / 2, y: cy - ds / 2, w: ds, h: ds, decor: 'borderFrame' }));
+            diamond(x + wt / 2, y + wt / 2, 'Top Left'); diamond(x + w - wt / 2, y + wt / 2, 'Top Right');
+            diamond(x + wt / 2, y + h - wt / 2, 'Bottom Left'); diamond(x + w - wt / 2, y + h - wt / 2, 'Bottom Right');
+          }
+        } else if (d.type === 'divider') {
+          const w = clampNum(d.w, 60, W, W * 0.4);
+          const wt = clampNum(d.weight, 1, 12, 3);
+          const ds = Math.max(10, wt * 4.2);
+          const seg = (w - ds) / 2;
+          if (seg > 8) {
+            addShape(decorShape({ name: 'Decor · Divider — Line Left', color, x, y: y - wt / 2, w: seg, h: wt, decor: 'divider' }));
+            addShape(decorShape({ name: 'Decor · Divider — Line Right', color, x: x + seg + ds, y: y - wt / 2, w: seg, h: wt, decor: 'divider' }));
+          }
+          addShape(decorShape({ name: 'Decor · Divider — Diamond', type: 'polygon', color, points: [[x + w / 2, y - ds / 2], [x + w / 2 + ds / 2, y], [x + w / 2, y + ds / 2], [x + w / 2 - ds / 2, y]], x: x + w / 2 - ds / 2, y: y - ds / 2, w: ds, h: ds, decor: 'divider' }));
+        } else if (d.type === 'seal') {
+          const size = clampNum(d.size, 60, Math.min(W, H) * 0.42, 180);
+          const cx = x + size / 2, cy = y + size / 2;
+          const ribW = size * 0.30, ribH = size * 0.52, ribY = y + size * 0.72;
+          const tail = (dir, tag) => {
+            const bx = cx + dir * size * 0.16;
+            const pts = [[bx - ribW / 2, ribY], [bx + ribW / 2, ribY], [bx + ribW / 2 + dir * size * 0.05, ribY + ribH], [bx, ribY + ribH * 0.78], [bx - ribW / 2 - dir * size * 0.05, ribY + ribH]];
+            addShape(decorShape({ name: 'Decor · Seal — Ribbon ' + tag, type: 'polygon', color: color2, points: pts, x: Math.min.apply(null, pts.map(p => p[0])), y: ribY, w: ribW + size * 0.05, h: ribH, decor: 'seal' }));
+          };
+          tail(-1, 'Left'); tail(1, 'Right');
+          addShape(decorShape({ name: 'Decor · Seal — Shadow', type: 'ellipse', color: '#000000', opacity: 0.16, x: x + size * 0.045, y: y + size * 0.06, w: size, h: size, decor: 'seal' }));
+          const spikes = 24, pts = [];
+          for (let i = 0; i < spikes * 2; i++) {
+            const a = (i / (spikes * 2)) * Math.PI * 2;
+            const r = (i % 2 === 0 ? size / 2 : size * 0.465);
+            pts.push([Math.round((cx + Math.cos(a) * r) * 10) / 10, Math.round((cy + Math.sin(a) * r) * 10) / 10]);
+          }
+          addShape(decorShape({ name: 'Decor · Seal — Rosette', type: 'polygon', color, points: pts, x, y, w: size, h: size, decor: 'seal' }));
+          addShape(decorShape({ name: 'Decor · Seal — Inner Disc', type: 'ellipse', color: color2, x: x + size * 0.16, y: y + size * 0.16, w: size * 0.68, h: size * 0.68, borderW: Math.max(1.5, size * 0.012), borderColor: color, decor: 'seal' }));
+          if (typeof d.text === 'string' && d.text.trim()) {
+            addText({ role: 'badge', lines: [d.text.trim().slice(0, 12)], x: cx, y: cy, size: Math.round(size * 0.20), weight: 900, color: normHex(d.textColor, '#ffffff'), align: 'center', lineHeight: 1.1, letterSpacing: 0, decor: 'seal' });
+          }
+        } else if (d.type === 'skillBar') {
+          const w = clampNum(d.w, 40, W, W * 0.3), h = Math.round(clampNum(d.h, 6, 64, 18));
+          const pct = clampNum(d.pct, 0, 100, 75);
+          addShape(decorShape({ name: 'Decor · Skill Bar — Track', color: normHex(d.track, '#2a3546'), x, y, w, h, radius: h / 2, decor: 'skillBar' }));
+          if (pct > 0) addShape(decorShape({ name: 'Decor · Skill Bar — Fill ' + Math.round(pct) + '%', color, x, y, w: Math.max(h, w * pct / 100), h, radius: h / 2, decor: 'skillBar' }));
+        } else if (d.type === 'stepCircle') {
+          const size = clampNum(d.size, 36, Math.min(W, H) * 0.3, 90);
+          const n = Math.round(clampNum(d.number, 1, 99, 1));
+          addShape(decorShape({ name: 'Decor · Step ' + n + ' — Ring', type: 'ellipse', color: color2, x, y, w: size, h: size, decor: 'stepCircle' }));
+          addShape(decorShape({ name: 'Decor · Step ' + n + ' — Circle', type: 'ellipse', color, x: x + size * 0.07, y: y + size * 0.07, w: size * 0.86, h: size * 0.86, decor: 'stepCircle' }));
+          addText({ role: 'body', lines: [String(n)], x: x + size / 2, y: y + size / 2, size: Math.round(size * 0.42), weight: 900, color: normHex(d.textColor, '#ffffff'), align: 'center', lineHeight: 1.1, letterSpacing: 0, decor: 'stepCircle' });
+        } else if (d.type === 'priceLeader') {
+          const w = clampNum(d.w, 30, W, 200);
+          addShape(decorShape({ name: 'Decor · Price Leader', color, x, y: y - 2, w, h: Math.round(clampNum(d.weight, 2, 8, 3.5)), dots: true, dotGap: clampNum(d.gap, 8, 30, 14), decor: 'priceLeader' }));
+        } else if (d.type === 'laurel') {
+          const w = clampNum(d.w, 80, W, W * 0.5), h = clampNum(d.h, 80, H, H * 0.4);
+          const leaves = Math.round(clampNum(d.leaves, 4, 9, 6));
+          const branch = (dir, tag) => {
+            for (let i = 0; i < leaves; i++) {
+              const t = leaves === 1 ? 0 : i / (leaves - 1);
+              const bx = x + w / 2 + dir * (w * 0.10 + t * w * 0.36);
+              const by = y + h - t * h * 0.92 - Math.sin(t * Math.PI) * h * 0.05;
+              const len = (0.16 + 0.10 * Math.sin(t * Math.PI)) * Math.min(w, h) * 0.68;
+              const ang = (-62 + t * 34) * Math.PI / 180;
+              const dx = Math.sin(ang) * dir, dy = -Math.cos(ang);
+              const tipX = bx + dx * len, tipY = by + dy * len;
+              const px = -dy, py = dx, wid = len * 0.30;
+              const pts = [[bx, by], [bx + px * wid + dx * len * 0.45, by + py * wid + dy * len * 0.45], [tipX, tipY], [bx - px * wid + dx * len * 0.45, by - py * wid + dy * len * 0.45]].map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+              const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+              addShape(decorShape({ name: 'Decor · Laurel — ' + tag + ' Leaf ' + (i + 1), type: 'polygon', color, points: pts, x: Math.min.apply(null, xs), y: Math.min.apply(null, ys), w: Math.max.apply(null, xs) - Math.min.apply(null, xs), h: Math.max.apply(null, ys) - Math.min.apply(null, ys), decor: 'laurel' }));
+            }
+          };
+          branch(-1, 'Left'); branch(1, 'Right');
+        } else if (d.type === 'cornerBrackets') {
+          const w = clampNum(d.w, 60, W, W * 0.4), h = clampNum(d.h, 60, H, H * 0.3);
+          const len = clampNum(d.len, 14, Math.min(w, h) / 2, Math.min(64, Math.min(w, h) * 0.28));
+          const wt = clampNum(d.weight, 2, 16, 5);
+          const corners = [['Top Left', x, y, 1, 1], ['Top Right', x + w, y, -1, 1], ['Bottom Left', x, y + h, 1, -1], ['Bottom Right', x + w, y + h, -1, -1]];
+          for (const c of corners) {
+            const tag = c[0], cx0 = c[1], cy0 = c[2], sx = c[3], sy = c[4];
+            addShape(decorShape({ name: 'Decor · Corner Bracket — ' + tag + ' H', color, x: sx > 0 ? cx0 : cx0 - len, y: sy > 0 ? cy0 : cy0 - wt, w: len, h: wt, decor: 'cornerBrackets' }));
+            addShape(decorShape({ name: 'Decor · Corner Bracket — ' + tag + ' V', color, x: sx > 0 ? cx0 : cx0 - wt, y: sy > 0 ? cy0 : cy0 - len, w: wt, h: len, decor: 'cornerBrackets' }));
+          }
+        } else if (d.type === 'statCard') {
+          const w = clampNum(d.w, 80, W, W * 0.4), h = clampNum(d.h, 60, H, H * 0.3);
+          const rad = Math.round(clampNum(d.radius, 0, 40, 14));
+          const barH = Math.round(clampNum(d.barH, 4, 24, 9));
+          addShape(decorShape({ name: 'Decor · Stat Card — Card', color, x, y, w, h, radius: rad, decor: 'statCard' }));
+          addShape(decorShape({ name: 'Decor · Stat Card — Accent Bar', color: normHex(d.accent, color2), x, y, w, h: barH + rad, radius: rad, decor: 'statCard' }));
+        } else if (d.type === 'quoteMark') {
+          const size = Math.round(clampNum(d.size, 40, Math.min(W, H) * 0.3, 120));
+          addText({ role: 'headline', lines: ['\u201C'], x, y, size, weight: 900, color, align: 'left', lineHeight: 1, letterSpacing: 0, decor: 'quoteMark' });
+        } else if (d.type === 'star') {
+          const size = clampNum(d.size, 24, Math.min(W, H) * 0.4, 120);
+          const cx = x + size / 2, cy = y + size / 2, R = size / 2, r = R * 0.45, pts = [];
+          for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? R : r; pts.push([Math.round((cx + rad * Math.cos(a)) * 10) / 10, Math.round((cy + rad * Math.sin(a)) * 10) / 10]); }
+          addShape(decorShape({ name: 'Decor · Star', type: 'polygon', color, points: pts, x, y, w: size, h: size, decor: 'star' }));
+        } else if (d.type === 'priceTag') {
+          const w = clampNum(d.w, 60, W, 260), h = clampNum(d.h, 30, H, 130);
+          const ang = (clampNum(d.angle, -60, 60, -30) * Math.PI) / 180, cx = x + w / 2, cy = y + h / 2, w2 = w / 2, h2 = h / 2;
+          const rot = (lx, ly) => [Math.round((cx + lx * Math.cos(ang) - ly * Math.sin(ang)) * 10) / 10, Math.round((cy + lx * Math.sin(ang) + ly * Math.cos(ang)) * 10) / 10];
+          const pts = [rot(-w2, -h2), rot(w2 * 0.45, -h2), rot(w2, 0), rot(w2 * 0.45, h2), rot(-w2, h2)];
+          const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+          addShape(decorShape({ name: 'Decor · Price Tag', type: 'polygon', color, points: pts, x: Math.min.apply(null, xs), y: Math.min.apply(null, ys), w: Math.max.apply(null, xs) - Math.min.apply(null, xs), h: Math.max.apply(null, ys) - Math.min.apply(null, ys), decor: 'priceTag' }));
+          const hole = rot(w2 * 0.62, 0), hr = Math.max(4, h * 0.09);
+          addShape(decorShape({ name: 'Decor · Price Tag — Hole', type: 'ellipse', color: color2, x: hole[0] - hr, y: hole[1] - hr, w: hr * 2, h: hr * 2, decor: 'priceTag' }));
+        }
+      }
+    }
+
     function validateLayoutSpec(raw) {
       if (!raw || typeof raw !== 'object') throw new Error('Layout response was not a JSON object.');
       const canvasIn = (raw.canvas && typeof raw.canvas === 'object') ? raw.canvas : {};
@@ -29245,6 +29586,7 @@ module.exports = ZStream;
         }
       }
       if (typeof raw.archetype === 'string' && raw.archetype.trim()) spec.archetype = raw.archetype.trim().slice(0, 40);
+      if (typeof raw.palette === 'string' && raw.palette.trim()) spec.paletteRaw = raw.palette.trim().slice(0, 40);
       if (Array.isArray(raw.glowSpots)) {
         spec.glowSpots = raw.glowSpots.slice(0, 3).filter(g => g && typeof g === 'object').map(g => ({
           x: clampNum(g.x, 0, W, W / 2), y: clampNum(g.y, 0, H, Math.round(H / 3)),
@@ -29253,6 +29595,11 @@ module.exports = ZStream;
         }));
       }
       spec.grain = clampNum(raw.grain, 0, 0.02, 0); // v4.3: grain strength capped at 0.02 (was 0.03 — it read as dust over everything)
+      // v4.5: expand the procedural decoration library into primitives
+      // BEFORE the scale repair, so ornaments scale with a mis-scaled
+      // layout and pass through the same guards as everything else.
+      try { expandDecorIntoSpec(spec, raw.decor, W, H); } catch (e) { /* decor must never break generation */ }
+      try { enforceSpecPalette(spec); } catch (e) { /* palette enforcement must never break generation */ }
       // Scale repair: if the model composed at the wrong scale (content clustered
       // in a fraction of a large canvas), scale the whole layout to fill the canvas.
       (function repairScale() {
@@ -29289,13 +29636,20 @@ module.exports = ZStream;
         spec.scaleRepaired = Math.round(f * 100) / 100;
       })();
       snapPhotoSlotFullBleed(spec); // v4.3: re-run after the scale repair, which can move a snapped slot off the canvas edges
+      // v4.5: the element budget rises to 56 when decor is present (a
+      // border frame alone is 12 primitives). Plain model shapes/texts
+      // are trimmed first; decor primitives only as a last resort.
       let total = countSpecElements(spec);
-      while (total > 40 && spec.shapes.length) { spec.shapes.pop(); total = countSpecElements(spec); }
-      while (total > 40 && spec.texts.length) { spec.texts.pop(); total = countSpecElements(spec); }
+      const popWhere = (arr, pred) => { for (let i = arr.length - 1; i >= 0; i--) { if (pred(arr[i])) { arr.splice(i, 1); return true; } } return false; };
+      while (total > 56 && popWhere(spec.shapes, s => !s.decor)) total = countSpecElements(spec);
+      while (total > 56 && popWhere(spec.texts, t => !t.decor)) total = countSpecElements(spec);
+      while (total > 56 && popWhere(spec.shapes, s => !!s.decor)) total = countSpecElements(spec);
+      while (total > 56 && spec.texts.length) { spec.texts.pop(); total = countSpecElements(spec); }
       if (!spec.texts.length) throw new Error('Layout contained no usable text elements.');
       // v4.1 visual-defect guards: deterministic overlap + contrast repair.
       // Runs for every model spec — fresh generations, all 3 variations and
       // refine results all pass through this validator.
+      try { repairSpecTypography(spec); } catch (e) { /* typography repair must never break generation */ }
       try { repairSpecVisuals(spec); } catch (e) { /* guards must never break generation */ }
       // v4.3 edge containment: nothing may sit outside the canvas or inside
       // the safe margin. Runs after the visual guards; the visual guards
@@ -29303,6 +29657,13 @@ module.exports = ZStream;
       // and containment is repaired/measured last into spec.edgeCheck.
       try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
       try { repairSpecVisuals(spec); } catch (e) { /* guards must never break generation */ }
+      try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
+      // v4.5 final compliance: the guards above may walk a text colour
+      // off-palette (contrast walk) or shrink a headline below the
+      // legibility floor (edge fit). Re-assert both standards last, then
+      // let containment re-check positions (it moves before it shrinks).
+      try { finalPalettePass(spec); } catch (e) { /* palette pass must never break generation */ }
+      try { repairSpecTypography(spec); } catch (e) { /* typography floor must never break generation */ }
       try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
       return spec;
     }
@@ -29864,12 +30225,12 @@ module.exports = ZStream;
       const moduleTable = Object.entries(PROMPT_MODULES).map(([id, m]) => `- "${id}" (${m.label}) — canvases: ${m.sizes.map(s => { const c = promptCanvasById(s); return c.w + 'x' + c.h; }).join(', ')}. ${m.guidance}`).join('\n');
       return [
         'You are the layout engine of a professional PSD template generator. Design an ORIGINAL layout for the user request and return ONLY one JSON object (no markdown fences, no commentary) in EXACTLY this schema:',
-        '{"category":"social","canvas":{"w":1080,"h":1080},"background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24,"shadow":true}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center","letterSpacing":3,"lineHeight":1.05}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"photoQuery":"smiling businessman laptop office photography","iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"},"archetype":"Split Left","glowSpots":[{"x":880,"y":180,"r":430,"color":"#2b4a73","opacity":0.25}],"grain":0.02}',
+        '{"category":"social","canvas":{"w":1080,"h":1080},"palette":"Luxury Noir","background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24,"shadow":true}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center","letterSpacing":3,"lineHeight":1.05}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"photoQuery":"smiling businessman laptop office photography","iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"},"archetype":"Split Left","glowSpots":[{"x":880,"y":180,"r":430,"color":"#2b4a73","opacity":0.25}],"grain":0.02}',
         'RULES:',
         '- category: pick the single best module id from the MODULES list below.',
         '- canvas: w,h MUST be one of: ' + sizeList + '. Match the module and the request (a business card is small landscape; a CV is A4 portrait; a hero banner is wide).',
         '- Coordinates are absolute pixels, origin top-left. For texts, x is the anchor (left edge when align=left, centre when center, right edge when right) and y is the vertical centre of the FIRST line. For shapes and photoSlot, x,y is the top-left corner.',
-        '- Keep EVERY element fully inside the canvas with at least 4% margin — headlines, badges, photo slots and shapes must never touch or cross a canvas edge (the tool measures this and rejects clipped layouts). Maximum 16 shapes, 16 texts, 40 elements total.',
+        '- Keep EVERY element fully inside the canvas with at least 4% margin — headlines, badges, photo slots and shapes must never touch or cross a canvas edge (the tool measures this and rejects clipped layouts). Maximum 16 shapes, 16 texts, 10 decor items (decor expands into drawn primitives and counts toward a 56-element budget).',
         '- PROMO COMPLETENESS: advertising/promotional designs (productad, food, socialad, beautyad, techad, social, productscene, luxurypromo, fitnessposter, gamingposter, automotivead, realestateflyer, travelflyer, restaurantbranding) must NOT be sparse: include a headline, a subheadline or offer badge, the photo slot, at least one info card or list block, a CTA pill, and a contact/icon row where relevant — at least 8 elements spread over the whole canvas, with no large empty band in the middle.',
         '- Text roles: kicker, headline, subheadline, body, list, contact, logo, badge, cta. A "list" text uses "lines":["...","..."] instead of "text". Multi-line non-list text may use \\n inside "text".',
         '- Use the user\'s own words VERBATIM where they give text (names, headlines, phone numbers, email, prices). Otherwise invent plausible professional copy for the business type. Contact details: use only what the user gave, or clearly generic placeholders like +1 555 012 3456.',
@@ -29881,6 +30242,11 @@ module.exports = ZStream;
         '- archetype: name the composition you are building, one of "Hero Center" (focal centre, headline above), "Split Left" (photo left, text right), "Split Right" (photo right, text left), "Diagonal Promo" (angled polygon shapes, energetic), "Editorial Card" (content grouped inside one large card shape) - and compose the coordinates to match it.',
         '- glowSpots: up to 3 soft light spots [{"x":..,"y":..,"r":..(radius px),"color":"#hex","opacity":0.08-0.4}] placed behind the focal zone - use on dark promo/tech/luxury/food designs; omit on light document designs (resume, certificate, business card, ID card).',
         '- grain: 0.01-0.02 adds a subtle film-grain texture UNDER the photo (background texture only) for premium photo-led designs (food, luxury, promo, travel, fashion); otherwise omit it.',
+        '- DECOR — drawn ornaments that export as genuine vector shape layers. Use them on ANY category whenever they make the design look finished (they are the difference between a blank layout and a sellable asset): "decor":[{"type":"borderFrame","x":140,"y":140,"w":3228,"h":2200,"color":"#c9a227","weight":5,"gap":26,"corners":true}]. Types and fields: borderFrame {x,y,w,h,color,weight,gap,corners} a double-line ornamental frame with corner diamonds; divider {x,y,w,color,weight} a thin rule with a centre diamond (y is the line centre); seal {x,y,size,color,color2,text?} a rosette award seal with ribbon tails (x,y is its top-left, text is an optional short centre word); skillBar {x,y,w,h,pct,color,track} a progress/data bar; stepCircle {x,y,size,color,color2,number} a numbered process circle; priceLeader {x,y,w,color} a dotted line between a menu item and its price (set y to that list row centre: listY + rowIndex \u00d7 size \u00d7 lineHeight); laurel {x,y,w,h,color} a pair of leaf branches framing a centre zone; cornerBrackets {x,y,w,h,color,len,weight} L-brackets framing a zone; statCard {x,y,w,h,color,accent} a card with a top accent bar (put a big number text + label text inside it); quoteMark {x,y,size,color} an oversized quotation glyph; star {x,y,size,color} a five-point star (ratings, award and sale bursts); priceTag {x,y,w,h,color,color2,angle?} a tilted price tag with a punched hole (set color2 to the colour behind the tag). Maximum 10 decor items.',
+        '- RICHNESS RULE: match the ornament to the design — formal documents (certificate, invitation, award, CV) get borderFrame/divider/seal; menus get priceLeader rows; data designs get statCard/skillBar/stepCircle; processes get stepCircles; premium, luxury and wedding designs get laurel or divider accents. Never leave a large flat empty area unbalanced: fill it with decor, a background shape, or a glow spot. Decor is drawn behind text, like shapes.',
+        '- PALETTE: choose ONE palette by name and set "palette" to its name; use ONLY that palette\'s colours everywhere (background, shapes, decor, texts, icon row, glow spots) — the tool snaps any other hex to the nearest palette colour. Palettes (background/panel/accent/ink/soft): Sale Energy #B91C1C/#111827/#FACC15/#FFFFFF/#FDE68A (energetic sales, discounts, promos); Festival Gold #4A0E0E/#7F1D1D/#D4AF37/#FFF7E0/#E7C873 (festivals, holidays, celebrations); Luxury Noir #0B0B0D/#17171C/#C9A227/#F5EFE0/#9C958A (luxury, premium, watches, perfume); Heritage Gold #FDFBF5/#FFFFFF/#B08D2E/#2E2A26/#8A7B5C (certificates, awards, formal documents); Corporate Trust #0F2B52/#FFFFFF/#38BDF8/#FFFFFF/#C7D6EA (business, agency, finance, CVs); Fresh Food #14532D/#FFF7E6/#F97316/#FFF7E6/#BBF7D0 (restaurants, food, organic); Tech Neon #0A1030/#131C4A/#22D3EE/#F0F7FF/#A78BFA (tech, gaming, crypto, apps); Beauty Blush #FBF3EF/#FFFFFF/#C4707E/#2B2320/#A08C85 (beauty, cosmetics, salon, fashion); Eid Emerald #064E3B/#0B6B4F/#D4AF37/#FFF9E8/#A7F3D0 (Eid designs); Ramadan Night #0B1E3F/#12295A/#D9A441/#F7EFDC/#C9B48A (Ramadan designs); Wedding Ivory #FAF6EF/#FFFFFF/#C9A227/#3E3A34/#D8A7B1 (weddings, invitations); Medical Clean #F4FAFA/#FFFFFF/#0E7C7B/#1F2A37/#64748B (medical, clinic, health); Fitness Power #0A0A0A/#1C1C1E/#A3E635/#FFFFFF/#A1A1AA (fitness, gym, sports). Match the palette to the prompt\'s mood and niche. Pure black and pure white are always allowed.',
+        '- TYPO MINIMUMS (enforced by the tool): the headline must be at least 6% of the canvas width in px and body/list text at least 1.8% of the canvas width (on a 1080px canvas: headline >= 65px, body >= 20px; on a 3508px print canvas: headline >= 211px, body >= 64px). Compose with those sizes from the start.',
+        '- HERO RATIOS: the three marketplace hero formats are post (1:1 square), story (9:16 vertical) and wide (16:9 banner) — pick story for phone-first promos, wide for banners and headers, post for feed designs; print and document canvases (A4, certificate, business card) follow their module.',
         '- shapes may set "shadow":true on cards, price badges and CTA pills (a soft drop shadow is rendered under them), "borderW":1-3 with "borderColor" for a thin outline, and "glow":true on ONE accent shape in tech/promo designs.',
         '- texts may set "letterSpacing" (px: 2-8 for kicker/headline in premium designs, 0 elsewhere) and "lineHeight" (headline 0.95-1.15, body/list 1.3-1.6). Keep lines short: headline at most ~24 characters per line, kicker ~32, badge ~14, cta ~18, body/list lines ~64.',
         '- shapes: type rect (radius = corner radius, use large radius for pills), ellipse, or polygon with "points":[[x,y],...] absolute pixels. Shapes sit BEHIND text; a badge text needs a badge shape under it; a cta text needs a pill shape under it.',
@@ -29989,6 +30355,7 @@ module.exports = ZStream;
     }
     const FX_GLOW_CATEGORIES = ['techad', 'gamingposter', 'crypto', 'abstract3d', 'luxurypromo', 'socialad', 'productad'];
     function promptShapeShadow(s) {
+      if (s.flat || s.dots) return false; // v4.5: decor primitives stay flat — their depth is drawn geometry (e.g. the seal shadow ellipse)
       if (s.glow) return false;
       if (!(s.opacity == null || s.opacity >= 0.85)) return false;
       const W = state.width || 1080, H = state.height || 1080;
@@ -29999,6 +30366,15 @@ module.exports = ZStream;
       ctx.save();
       ctx.globalAlpha = s.opacity == null ? 1 : s.opacity;
       ctx.fillStyle = s.color;
+      if (s.dots) { // v4.5: dotted price leader — a row of dots, not a solid fill
+        const r = Math.max(1.1, (s.h || 3) * 0.85);
+        const step = Math.max(r * 3.2, s.dotGap || 14);
+        ctx.beginPath();
+        for (let cx = s.x + r; cx <= s.x + s.w - r * 0.4; cx += step) { ctx.moveTo(cx + r, s.y + s.h / 2); ctx.arc(cx, s.y + s.h / 2, r, 0, Math.PI * 2); }
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
       ctx.beginPath();
       if (s.type === 'ellipse') {
         ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.abs(s.w / 2), Math.abs(s.h / 2), 0, 0, Math.PI * 2);
@@ -30265,7 +30641,7 @@ module.exports = ZStream;
           name: 'Shapes', opened: true, blendMode: 'normal',
           opacity: (byId.structure.opacity == null ? 100 : byId.structure.opacity) / 100, hidden: !byId.structure.visible,
           children: spec.shapes.map((s, i) => Object.assign({
-            name: 'Shape ' + (i + 1) + ' - ' + s.type,
+            name: s.name || ('Shape ' + (i + 1) + ' - ' + s.type), // v4.5: decor primitives carry professional names
             canvas: renderPromptShapeCanvas(i, W, H),
             blendMode: 'normal', opacity: s.opacity == null ? 1 : s.opacity, hidden: false
           }, promptShapeVectorFields(s, W, H)))
@@ -30418,6 +30794,36 @@ module.exports = ZStream;
           checks.push({ label: 'All elements inside the canvas', pass: false, detail: 'containment analysis error: ' + e.message });
         }
       }
+      if (spec && spec.canvas) {
+        if (spec.palette) {
+          const pal = paletteByName(spec.palette);
+          if (pal) {
+            const set = paletteHexSet(pal);
+            const bad = [];
+            const scanHex = (hex) => { if (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) && !set.has(hex.toUpperCase()) && !PALETTE_NEUTRALS.includes(hex.toUpperCase())) bad.push(hex); };
+            if (spec.background) { if (spec.background.color) scanHex(spec.background.color); (spec.background.stops || []).forEach(scanHex); }
+            (spec.shapes || []).forEach(sh => { scanHex(sh.color); if (sh.borderColor) scanHex(sh.borderColor); });
+            (spec.texts || []).forEach(t => scanHex(t.color));
+            if (spec.iconRow) scanHex(spec.iconRow.color);
+            checks.push({ label: 'Colours stay inside the chosen palette', pass: bad.length === 0, detail: spec.palette + (spec.paletteSnaps ? ' - ' + spec.paletteSnaps + ' colour(s) snapped to the palette' : ' - no snapping needed') + (bad.length ? ' - off-palette: ' + [...new Set(bad)].slice(0, 4).join(', ') : '') });
+            const fams = new Set();
+            if (spec.background) fams.add(colorFamilyId(spec.background.color || (spec.background.stops || [])[0] || '#000000'));
+            (spec.shapes || []).forEach(sh => fams.add(colorFamilyId(sh.color)));
+            (spec.texts || []).forEach(t => fams.add(colorFamilyId(t.color)));
+            if (spec.iconRow) fams.add(colorFamilyId(spec.iconRow.color));
+            checks.push({ label: 'Palette discipline: at most 4 colour families', pass: fams.size <= 4, detail: fams.size + ' colour families including the background' });
+          }
+        }
+        const Wq = spec.canvas.w;
+        const headTexts = (spec.texts || []).filter(t => t.role === 'headline');
+        const headSize = headTexts.length ? Math.max(...headTexts.map(t => t.size)) : ((spec.texts || []).length ? Math.max(...spec.texts.map(t => t.size)) : 0);
+        checks.push({ label: 'Headline legible at thumbnail size', pass: headSize >= Wq * 0.06 - 1, detail: headSize + 'px vs ' + Math.round(Wq * 0.06) + 'px minimum (6% of width)' });
+        const bodyTexts = (spec.texts || []).filter(t => t.role === 'body' || t.role === 'list');
+        if (bodyTexts.length) {
+          const bodySize = Math.min(...bodyTexts.map(t => t.size));
+          checks.push({ label: 'Body text legible at thumbnail size', pass: bodySize >= Wq * 0.018 - 1, detail: bodySize + 'px vs ' + Math.round(Wq * 0.018) + 'px minimum (1.8% of width)' });
+        }
+      }
       return { pass: checks.every(c => c.pass), checks };
     }
 
@@ -30451,7 +30857,8 @@ module.exports = ZStream;
         const text = await callGeminiTextModel(ask, 45000);
         const parsed = parseLayoutJson(text);
         const title = String(parsed.title || '').slice(0, 100);
-        const description = String(parsed.description || '');
+        let description = String(parsed.description || '');
+        if (description && !/AI assistance/i.test(description)) description += ' Created with AI assistance - all design elements are fully editable; disclose AI use where the marketplace requires it.';
         let keywords = Array.isArray(parsed.keywords) ? parsed.keywords.map(k => String(k).trim()).filter(Boolean) : [];
         keywords = [...new Set(keywords)];
         if (keywords.length > 45) keywords = keywords.slice(0, 45);
@@ -31134,7 +31541,7 @@ module.exports = ZStream;
       if (res && res.ok) {
         const img = document.getElementById('opPreview');
         img.src = previewCanvas.toDataURL('image/png');
-        document.getElementById('opDesignLine').textContent = (PROMPT_MODULES[state.promptCategory] ? PROMPT_MODULES[state.promptCategory].label : state.promptCategory) + ' · ' + state.width + '×' + state.height + ' px · ' + state.dpi + ' DPI · ' + countSpecElements(state.promptSpec) + ' elements · Prompt-created layout';
+        document.getElementById('opDesignLine').textContent = (PROMPT_MODULES[state.promptCategory] ? PROMPT_MODULES[state.promptCategory].label : state.promptCategory) + ' · ' + state.width + '×' + state.height + ' px · ' + state.dpi + ' DPI · ' + countSpecElements(state.promptSpec) + ' elements · Prompt-created layout' + (state.promptSpec && state.promptSpec.palette ? ' · Palette: ' + state.promptSpec.palette : '');
         const qcLine = document.getElementById('opQcLine');
         if (qc && qc.pass) {
           qcLine.textContent = '✓ QC passed — ' + qc.checks.map(c => c.label).join(' · ');
@@ -31180,7 +31587,7 @@ module.exports = ZStream;
         title: state.promptMeta.title, description: state.promptMeta.description,
         keywords: state.promptMeta.keywords, category: state.promptMeta.category,
         canvas: state.width + 'x' + state.height, dpi: state.dpi, format: 'Layered PSD (RGB)',
-        source: 'PSD Studio Pro v4.3 — prompt-created layout',
+        source: 'PSD Studio Pro v4.5 — prompt-created layout',
         photoCredit: state.freePhoto ? freePhotoCreditLine(state.freePhoto) : null,
         photo: state.freePhoto ? { title: state.freePhoto.title, creator: state.freePhoto.creator, license: state.freePhoto.licenseLabel || state.freePhoto.license, licenseUrl: state.freePhoto.licenseUrl, sourcePage: state.freePhoto.pageUrl, source: state.freePhoto.source, deliveredVia: state.freePhoto.deliveredVia } : null,
         note: 'Original AI-generated design. No brand logos, no watermarks, no third-party assets. Stock acceptance is never guaranteed.'
@@ -31270,6 +31677,22 @@ module.exports = ZStream;
         const rgb = { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16) };
         fields.vectorFill = { type: 'color', color: rgb };
         const K = 0.5522847498;
+        if (s.dots) { // v4.5: dotted leader — every dot is a circular subpath of ONE vector mask
+          const r = Math.max(1.1, (s.h || 3) * 0.85);
+          const step = Math.max(r * 3.2, s.dotGap || 14);
+          const cy = s.y + s.h / 2;
+          const paths = [];
+          for (let cx = s.x + r; cx <= s.x + s.w - r * 0.4; cx += step) {
+            paths.push({ knots: [
+              { linked: true, points: [cx + r, cy - r * K, cx + r, cy, cx + r, cy + r * K] },
+              { linked: true, points: [cx + r * K, cy + r, cx, cy + r, cx - r * K, cy + r] },
+              { linked: true, points: [cx - r, cy + r * K, cx - r, cy, cx - r, cy - r * K] },
+              { linked: true, points: [cx - r * K, cy - r, cx, cy - r, cx + r * K, cy - r] }
+            ] });
+          }
+          if (paths.length) fields.vectorMask = { paths };
+          return fields;
+        }
         const cornerKnot = (x, y) => ({ linked: true, points: [x, y, x, y, x, y] });
         let knots = null;
         if (s.type === 'ellipse') {
