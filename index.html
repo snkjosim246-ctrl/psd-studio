@@ -206,7 +206,7 @@
     .key-status.warn { color: var(--warn); border-color: rgba(240,161,60,.5); }
     .key-status.checking { color: var(--gold2); border-color: rgba(233,180,76,.5); }
 
-    /* ---------- prompt-first Auto pick (v2.2) ---------- */
+    /* ---------- prompt-first Auto pick (v2.2, family v3) ---------- */
     .auto-pick-label {
       margin-top: 8px; font-size: 12.5px; line-height: 1.5;
       padding: 7px 10px; border-radius: 8px;
@@ -617,6 +617,11 @@
         <button type="button" class="mode-btn" data-mode="social">Social</button>
         <button type="button" class="mode-btn" data-mode="poster">Poster</button>
         <button type="button" class="mode-btn" data-mode="overlay">Overlay</button>
+        <button type="button" class="mode-btn" data-mode="agency">Agency</button>
+        <button type="button" class="mode-btn" data-mode="agencywide">Agency Wide</button>
+        <button type="button" class="mode-btn" data-mode="promo">Promo</button>
+        <button type="button" class="mode-btn" data-mode="foodfest">Food</button>
+        <button type="button" class="mode-btn" data-mode="fitposter">Fitness</button>
       </div>
       <span class="meta-chip" id="resolutionChip">1080 x 1080 px</span>
       <span class="meta-chip" id="renderSourceTag">Studio Procedural Render</span>
@@ -719,6 +724,14 @@
                         data-prompt="Anamorphic prismatic rainbow light leak flare and soft bokeh dust on pitch black">
                   Abstract Light Overlay
                 </button>
+                <button type="button" class="preset-chip" data-mode="agency"
+                        data-prompt="Business agency social media post — creative business solutions agency with services and contact bar">
+                  Business Agency Post
+                </button>
+                <button type="button" class="preset-chip" data-mode="promo"
+                        data-prompt="Flash sale promo poster — mega sale special offer with photo and contact bar">
+                  Flash Sale Promo
+                </button>
               </div>
             </div>
             <div id="statusBanner" class="status-banner success">Ready. The prompt drives template, colours and text (Auto). Generate with AI needs a valid Gemini key in Settings; ↻ Refine Artwork renders the prompt-matched Studio composition offline.</div>
@@ -744,6 +757,26 @@
                 <span class="mode-btn-title">Light Overlay</span>
                 <span class="mode-btn-desc">Black BG + Screen Blend Flares</span>
               </button>
+              <button type="button" class="mode-btn" data-mode="agency">
+                <span class="mode-btn-title">Agency Square</span>
+                <span class="mode-btn-desc">Photo + Services + Contact — 1080×1080</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="agencywide">
+                <span class="mode-btn-title">Agency Wide</span>
+                <span class="mode-btn-desc">Banner Layout + Rounded Photo Frame — 1920×1080</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="promo">
+                <span class="mode-btn-title">Sale Promo</span>
+                <span class="mode-btn-desc">Offer Burst + Photo + Perks List</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="foodfest">
+                <span class="mode-btn-title">Food / Restaurant</span>
+                <span class="mode-btn-desc">Circle Photo + Menu Card</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="fitposter">
+                <span class="mode-btn-title">Fitness Poster</span>
+                <span class="mode-btn-desc">Full-Bleed Photo + Programs — 1200×1500</span>
+              </button>
             </div>
             <p class="panel-note">The template drives all 5 layers. In the Export tab, the Typography layers become a <strong>folder with editable Photoshop text</strong>.</p>
           </div>
@@ -759,13 +792,41 @@
               <input type="text" id="subheadlineInput" value="Editable Multi-Layer PSD Template" placeholder="Enter subheadline..." />
             </div>
             <div class="field-group">
+              <label class="field-label" for="kickerInput"><span>Kicker (Agency / Poster family)</span></label>
+              <input type="text" id="kickerInput" value="WE ARE CREATIVE" placeholder="e.g. WE ARE CREATIVE" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="servicesInput"><span>Services / List — one per line (Agency / Poster family)</span></label>
+              <textarea id="servicesInput" rows="5" placeholder="One item per line">Strategy And Planning
+Corporate Finance
+Brand Solution
+Marketing Strategy
+Market Research</textarea>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="phoneInput"><span>Phone (contact bar)</span></label>
+              <input type="text" id="phoneInput" value="+1 (555) 012-3456" placeholder="+1 (555) 012-3456" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="websiteInput"><span>Website (contact bar)</span></label>
+              <input type="text" id="websiteInput" value="www.yourwebsite.com" placeholder="www.yourwebsite.com" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="logoInput"><span>Logo Text</span></label>
+              <input type="text" id="logoInput" value="YOUR LOGO" placeholder="YOUR LOGO" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="offerInput"><span>Offer Badge (Promo template)</span></label>
+              <input type="text" id="offerInput" value="70% OFF" placeholder="70% OFF" />
+            </div>
+            <div class="field-group">
               <label class="field-label"><span>Accent Colour</span></label>
               <div class="color-box">
                 <span class="color-hex" id="accentHexText">#6366F1</span>
                 <span style="color: var(--dim); font-size: 12px;">Pick from the swatch at the bottom of the left toolbar.</span>
               </div>
             </div>
-            <p class="panel-note"><strong>Editable text:</strong> Headline &amp; Subheadline are written into the .PSD as real Photoshop text layers (inside the “Typography” folder) in Mockup, Social and Poster modes. In Overlay mode the caption strip is rasterised — the Export tab QC says so before you download.</p>
+            <p class="panel-note"><strong>Editable text:</strong> Headline &amp; Subheadline are written into the .PSD as real Photoshop text layers (inside the “Typography” folder) in Mockup, Social and Poster modes — and in the Agency / Promo / Food / Fitness templates EVERY line (headline, services, phone, website, logo) is its own editable text layer, with icons in a separate Icons folder. In Overlay mode the caption strip is rasterised — the Export tab QC says so before you download.</p>
           </div>
 
           <!-- PANEL: DOCUMENT -->
@@ -25624,6 +25685,15 @@ module.exports = ZStream;
       prompt: 'Minimalist matte black cosmetic bottle on stone podium, soft studio rim lighting',
       seed: 108,
       artworkImage: null,
+      photoImage: null,
+      kicker: 'WE ARE CREATIVE',
+      servicesText: 'Strategy And Planning\nCorporate Finance\nBrand Solution\nMarketing Strategy\nMarket Research',
+      phone: '+1 (555) 012-3456',
+      website: 'www.yourwebsite.com',
+      logoText: 'YOUR LOGO',
+      offerText: '70% OFF',
+      textTouched: false,
+      familyTextFor: null,
       discoveredModels: [],
       lastVerifiedKey: '',
       selectedLayerId: 'artwork',
@@ -25974,6 +26044,11 @@ module.exports = ZStream;
     /* Typography drawn in separable parts so the PSD export can write the
        Headline and Subheadline as real editable Photoshop text layers. */
     function drawTypographyPart(ctx, part, width, height) {
+      if (isFamilyMode()) {
+        drawFamilyTextPart(ctx, part, width, height);
+        if (part === 'all') drawFamilyIcons(ctx, width, height, null);
+        return;
+      }
       const mode = state.mode;
       const headline = (state.headline || 'NEW EDITION').toUpperCase();
       const subheadline = state.subheadline || '';
@@ -26041,6 +26116,12 @@ module.exports = ZStream;
     }
 
     function textLayerSpec(part, width, height) {
+      if (isFamilyMode()) {
+        return familyTextSpec(part, width, height) || {
+          text: '', fontSize: 24, fontName: 'ArialMT',
+          color: { r: 255, g: 255, b: 255 }, anchorX: width / 2, anchorY: height / 2
+        };
+      }
       const mode = state.mode;
       const headFontSize = Math.round(width * (mode === 'poster' ? 0.078 : 0.062));
       const headY = mode === 'poster' ? height * 0.18 : height * 0.865;
@@ -26071,6 +26152,11 @@ module.exports = ZStream;
       layerCanvas.height = height;
       const ctx = layerCanvas.getContext('2d');
       ctx.clearRect(0, 0, width, height);
+
+      if (isFamilyMode()) {
+        drawFamilyLayer(ctx, layerId, width, height);
+        return layerCanvas;
+      }
 
       const mode = state.mode;
 
@@ -26542,7 +26628,7 @@ module.exports = ZStream;
     }
 
     /* =========================================================================
-       5B. PROMPT-FIRST AUTO ANALYSIS (v2.2, VectorForge doctrine)
+       5B. PROMPT-FIRST AUTO ANALYSIS (v2.2, VectorForge doctrine; agency family v3)
        The prompt — not the last-clicked template button — decides template,
        palette and headline text. The pick is applied to state + UI and shown
        in the "Auto → …" readout. Manual template buttons remain as an
@@ -26554,21 +26640,26 @@ module.exports = ZStream;
       const pick = { mode: null, modeConfident: false, accent: null, paletteName: null, headline: null, subheadline: null, topic: null };
 
       /* Explicit format words in the prompt beat everything. */
-      if (has('overlay', 'light leak', 'bokeh overlay')) { pick.mode = 'overlay'; pick.modeConfident = true; }
-      else if (has('poster', 'flyer')) { pick.mode = 'poster'; pick.modeConfident = true; }
-      else if (has('social post', 'social media', 'instagram', 'facebook', 'fb post')) { pick.mode = 'social'; pick.modeConfident = true; }
+      if (has('agency')) { pick.mode = has('banner', 'landscape', 'wide', 'cover') ? 'agencywide' : 'agency'; pick.modeConfident = true; }
+      else if (has('overlay', 'light leak', 'bokeh overlay')) { pick.mode = 'overlay'; pick.modeConfident = true; }
+      else if (has('poster', 'flyer')) { pick.mode = 'poster'; pick.modeConfident = true; pick.genericFormat = true; }
+      else if (has('social post', 'social media', 'instagram', 'facebook', 'fb post')) { pick.mode = 'social'; pick.modeConfident = true; pick.genericFormat = true; }
       else if (has('mockup', 'product shot', 'product photo', 'packaging')) { pick.mode = 'mockup'; pick.modeConfident = true; }
 
       const topics = [
         { keys: ['summer sale'], topic: 'sale', headline: 'SUMMER SALE', sub: 'Up to 50% Off Everything', accent: '#f97316', paletteName: 'Summer Orange', mode: 'social' },
+        { keys: ['flash sale', 'mega sale', 'special offer', 'clearance sale'], topic: 'promo', headline: 'MEGA SALE', sub: 'Up to 70% Off — Limited Time', accent: '#e11d48', paletteName: 'Promo Red', mode: 'promo', kicker: 'LIMITED TIME OFFER', offer: '70% OFF', services: 'Free Delivery Over $50\nEasy 30-Day Returns\n100% Genuine Products\nSecure Payment' },
         { keys: ['perfume', 'fragrance'], topic: 'perfume', headline: 'LUXURY PERFUME', sub: 'Elegant Fragrance — Premium Product Mockup', accent: '#c9a227', paletteName: 'Gold', mode: 'mockup' },
         { keys: ['cosmetic', 'skincare', 'bottle', 'beauty'], topic: 'cosmetic', headline: 'BEAUTY ESSENTIALS', sub: 'Minimal Product Mockup — Studio Lighting', accent: '#6366f1', paletteName: 'Indigo', mode: 'mockup' },
         { keys: ['coffee', 'cafe', 'café', 'espresso'], topic: 'coffee', headline: 'COFFEE SHOP', sub: 'Fresh Brewed Every Day — Café Poster', accent: '#b07d4f', paletteName: 'Coffee Brown', mode: 'poster' },
+        { keys: ['agency', 'business solutions', 'corporate', 'consulting'], topic: 'agency', headline: 'BUSINESS SOLUTIONS AGENCY', sub: 'Have An Idea Or Project?', accent: '#f5b301', paletteName: 'Agency Yellow', mode: 'agency', kicker: 'WE ARE CREATIVE', services: 'Strategy And Planning\nCorporate Finance\nBrand Solution\nMarketing Strategy\nMarket Research' },
+        { keys: ['fitness', 'gym', 'workout', 'training'], topic: 'fitposter', headline: 'FITNESS', sub: 'Train Hard — Stay Humble', accent: '#84cc16', paletteName: 'Lime Energy', mode: 'fitposter', kicker: 'NO PAIN NO GAIN', services: 'Strength Training\nCardio & HIIT\nYoga & Mobility\nPersonal Coaching' },
         { keys: ['fitness', 'gym', 'workout', 'training'], topic: 'fitness', headline: 'FITNESS', sub: 'Train Hard — Stay Humble', accent: '#84cc16', paletteName: 'Lime Energy', mode: 'poster' },
         { keys: ['real estate', 'real-estate', 'property', 'realty', 'house', 'apartment', 'villa'], topic: 'realestate', headline: 'REAL ESTATE', sub: 'Find Your Dream Home — Property Flyer', accent: '#0ea5e9', paletteName: 'Sky Blue', mode: 'poster' },
         { keys: ['sneaker', 'shoe', 'fashion', 'streetwear'], topic: 'fashion', headline: 'SNEAKER DROP', sub: 'New Collection — Street Style', accent: '#f43f5e', paletteName: 'Fashion Rose', mode: 'social' },
         { keys: ['iphone', 'smartphone', 'phone', 'gadget', 'app launch'], topic: 'tech', headline: 'NEXT-GEN TECH', sub: 'Product Launch — Device Mockup', accent: '#22d3ee', paletteName: 'Cyan Tech', mode: 'mockup' },
         { keys: ['neon', 'chrome', 'cyber', 'futuristic'], topic: 'neon', headline: 'NEON CHROME', sub: 'Futuristic 3D Poster Art', accent: '#ec4899', paletteName: 'Neon Pink', mode: 'poster' },
+        { keys: ['restaurant', 'burger', 'pizza', 'food festival', 'grand opening', 'food'], topic: 'foodfest', headline: 'TASTY FOOD', sub: 'Fresh & Delicious — Order Now', accent: '#f59e0b', paletteName: 'Amber', mode: 'foodfest', kicker: 'FRESH & DELICIOUS', services: 'Grilled Burger — $9.99\nWood-Fired Pizza — $12.99\nPasta Alfredo — $11.49\nFresh Salad Bowl — $7.99' },
         { keys: ['food', 'restaurant', 'burger', 'pizza', 'tasty'], topic: 'food', headline: 'TASTY FOOD', sub: 'Fresh & Delicious — Order Now', accent: '#f59e0b', paletteName: 'Amber', mode: 'social' },
         { keys: ['travel', 'vacation', 'holiday', 'adventure'], topic: 'travel', headline: 'TRAVEL', sub: 'Explore More — Adventure Awaits', accent: '#14b8a6', paletteName: 'Teal', mode: 'social' },
         { keys: ['wedding', 'bridal'], topic: 'wedding', headline: 'WEDDING', sub: 'Your Special Day — Elegant Template', accent: '#d4af37', paletteName: 'Champagne Gold', mode: 'poster' },
@@ -26582,7 +26673,10 @@ module.exports = ZStream;
           pick.subheadline = t.sub;
           pick.accent = t.accent;
           pick.paletteName = t.paletteName;
-          if (!pick.mode) pick.mode = t.mode;
+          if (t.services) pick.services = t.services;
+          if (t.kicker) pick.kicker = t.kicker;
+          if (t.offer) pick.offer = t.offer;
+          if (!pick.mode || (pick.genericFormat && FAMILY_MODES[t.mode])) pick.mode = t.mode;
           break;
         }
       }
@@ -26605,7 +26699,7 @@ module.exports = ZStream;
     }
 
     function formatPickLabel(pick, modeShown) {
-      const modeNames = { mockup: 'Product Mockup', social: 'Social Media Kit', poster: 'Poster / Typography', overlay: 'Light Overlay' };
+      const modeNames = { mockup: 'Product Mockup', social: 'Social Media Kit', poster: 'Poster / Typography', overlay: 'Light Overlay', agency: 'Agency Square', agencywide: 'Agency Wide', promo: 'Sale Promo', foodfest: 'Food / Restaurant', fitposter: 'Fitness Poster' };
       return `Auto → ${modeNames[modeShown] || modeShown} · ${pick.paletteName || 'Custom'} palette${pick.headline ? ` · Headline “${pick.headline}”` : ''}`;
     }
 
@@ -26643,6 +26737,17 @@ module.exports = ZStream;
           if (si) si.value = state.subheadline;
         }
       }
+      if (pick.services && !state.textTouched) {
+        state.servicesText = pick.services;
+        const svi = document.getElementById('servicesInput');
+        if (svi) svi.value = pick.services;
+      }
+      if (pick.kicker) {
+        state.kicker = pick.kicker;
+        const ki = document.getElementById('kickerInput');
+        if (ki) ki.value = pick.kicker;
+      }
+      if (pick.offer) state.offerText = pick.offer;
       const label = formatPickLabel(pick, appliedMode);
       const el = document.getElementById('autoPickLabel');
       if (el) el.textContent = label;
@@ -26733,11 +26838,11 @@ module.exports = ZStream;
         await new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => {
-            state.artworkImage = img;
+            if (isFamilyMode()) state.photoImage = img; else state.artworkImage = img;
             renderCompositePreview();
             setApiPillState('active', 'API: Active');
             setSourceBadge(`Live Gemini API (${generated.modelName})`, true);
-            setStatus(`Live Gemini API success via ${generated.modelName}! Loaded into Main Artwork layer.`, 'success');
+            setStatus(`Live Gemini API success via ${generated.modelName}! Loaded into the ${isFamilyMode() ? 'Photo - Replace Me' : 'Main Artwork'} layer.`, 'success');
             resolve();
           };
           img.onerror = () => reject(new Error('Failed to decode generated image.'));
@@ -26749,6 +26854,7 @@ module.exports = ZStream;
            the prompt-matched Studio composition — badged as such, never
            passed off as an AI render. */
         state.artworkImage = null;
+        if (isFamilyMode()) state.photoImage = null;
         state.seed = Math.floor(Math.random() * 100000);
         renderCompositePreview();
         setApiPillState('limited', 'API: Limited / Fallback');
@@ -26758,6 +26864,653 @@ module.exports = ZStream;
         btn.disabled = false;
         btnText.textContent = 'Generate with AI (API)';
       }
+    }
+
+
+    /* =========================================================================
+       5B. POSTER / AGENCY TEMPLATE FAMILY (v3)
+       Trending social-poster layouts built from the same 5-layer architecture:
+         Background + Shapes / Frames & Cards / Photo - Replace Me /
+         Typography (real Photoshop text layers) / Lights & Glow
+       plus an export-only "Icons" group of separate named raster layers.
+       ========================================================================= */
+    const FAMILY_MODES = {
+      agency: {
+        label: 'Agency Square', w: 1080, h: 1080, layout: 'agencySq', defaultAccent: '#f5b301',
+        kicker: 'WE ARE CREATIVE', servicesTitle: 'OUR SERVICES',
+        headline: 'BUSINESS SOLUTIONS AGENCY', sub: 'Have An Idea Or Project?',
+        services: 'Strategy And Planning\nCorporate Finance\nBrand Solution\nMarketing Strategy\nMarket Research'
+      },
+      agencywide: {
+        label: 'Agency Wide', w: 1920, h: 1080, layout: 'agencyWide', defaultAccent: '#f97316',
+        kicker: 'WE ARE CREATIVE', servicesTitle: 'OUR SERVICES', sideKicker: 'HAVE AN IDEA OR PROJECT?',
+        headline: 'BUSINESS SOLUTION AGENCY', sub: 'We build brands, campaigns and digital products that grow your business.',
+        services: 'Brand Solution\nDigital Marketing\nStrategy & Planning\nBusiness Analysis\nMarket Research'
+      },
+      promo: {
+        label: 'Sale Promo', w: 1080, h: 1080, layout: 'promo', defaultAccent: '#e11d48',
+        kicker: 'LIMITED TIME OFFER', servicesTitle: 'WHY SHOP WITH US', offer: '70% OFF',
+        headline: 'MEGA SALE', sub: 'On All New Arrivals — Shop Now',
+        services: 'Free Delivery Over $50\nEasy 30-Day Returns\n100% Genuine Products\nSecure Payment'
+      },
+      foodfest: {
+        label: 'Food / Restaurant', w: 1080, h: 1080, layout: 'food', defaultAccent: '#f59e0b',
+        kicker: 'FRESH & DELICIOUS', servicesTitle: "TODAY'S SPECIALS",
+        headline: 'TASTY FOOD', sub: 'Order Now — Hot & Fresh To Your Door',
+        services: 'Grilled Burger — $9.99\nWood-Fired Pizza — $12.99\nPasta Alfredo — $11.49\nFresh Salad Bowl — $7.99'
+      },
+      fitposter: {
+        label: 'Fitness Poster', w: 1200, h: 1500, layout: 'fit', defaultAccent: '#84cc16',
+        kicker: 'NO PAIN NO GAIN', servicesTitle: 'OUR PROGRAMS',
+        headline: 'TRAIN HARD', sub: 'Join Today — First Week Free',
+        services: 'Strength Training\nCardio & HIIT\nYoga & Mobility\nPersonal Coaching'
+      }
+    };
+    const FAMILY_LAYER_NAMES = {
+      lights: 'Lights & Glow', typography: 'Typography', artwork: 'Photo - Replace Me',
+      structure: 'Frames & Cards', background: 'Background + Shapes'
+    };
+
+    function isFamilyMode(mode) { return !!FAMILY_MODES[mode || state.mode]; }
+    function famCfg() { return FAMILY_MODES[state.mode]; }
+
+    function familyPhotoRect(W, H) {
+      const L = famCfg().layout;
+      if (L === 'agencySq') return { x: W * 0.045, y: H * 0.315, w: W * 0.44, h: H * 0.655, r: 30 };
+      if (L === 'agencyWide') return { x: W * 0.408, y: H * 0.085, w: W * 0.205, h: H * 0.83, r: 42 };
+      if (L === 'promo') return { x: W * 0.565, y: H * 0.295, w: W * 0.395, h: H * 0.615, r: 30 };
+      if (L === 'food') return { x: W * 0.545, y: H * 0.115, w: W * 0.42, h: H * 0.42, r: W * 0.21 };
+      return { x: 0, y: 0, w: W, h: H * 0.66, r: 0 };
+    }
+
+    function famServicesCard(W, H) {
+      const L = famCfg().layout;
+      if (L === 'agencySq') return { x: W * 0.545, y: H * 0.470, w: W * 0.415, h: H * 0.400, r: 24 };
+      if (L === 'agencyWide') return { x: W * 0.665, y: H * 0.300, w: W * 0.295, h: H * 0.470, r: 20 };
+      if (L === 'promo') return { x: W * 0.045, y: H * 0.520, w: W * 0.470, h: H * 0.380, r: 24 };
+      if (L === 'food') return { x: W * 0.060, y: H * 0.500, w: W * 0.500, h: H * 0.360, r: 24 };
+      return { x: W * 0.070, y: H * 0.795, w: W * 0.860, h: H * 0.115, r: 20 };
+    }
+
+    function famContactBar(W, H) {
+      const L = famCfg().layout;
+      if (L === 'agencySq') return { x: W * 0.500, y: H * 0.895, w: W * 0.460, h: H * 0.072, r: 999 };
+      if (L === 'promo') return { x: W * 0.220, y: H * 0.925, w: W * 0.560, h: H * 0.060, r: 999 };
+      if (L === 'food') return { x: W * 0.060, y: H * 0.895, w: W * 0.520, h: H * 0.065, r: 999 };
+      if (L === 'fit') return { x: W * 0.070, y: H * 0.928, w: W * 0.860, h: H * 0.052, r: 999 };
+      return null; // agencyWide uses a contact button + phone line instead
+    }
+
+    function famWrapLines(ctx, text, maxW) {
+      const words = (text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = '';
+      for (const word of words) {
+        const next = cur ? cur + ' ' + word : word;
+        if (ctx.measureText(next).width > maxW && cur) { lines.push(cur); cur = word; }
+        else cur = next;
+      }
+      if (cur) lines.push(cur);
+      return lines.length ? lines : [''];
+    }
+
+    function famSetFont(ctx, size, black) {
+      ctx.font = `${black ? 900 : 700} ${Math.round(size)}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
+    }
+
+    /* ------------------------- family icons ------------------------- */
+    function drawIconGlyph(ctx, id, cx, cy, r, fg) {
+      ctx.save();
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = fg;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (id === 'phone') {
+        ctx.font = `400 ${Math.round(r * 1.9)}px 'DejaVu Sans', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('\u260E', cx, cy + r * 0.08);
+      } else if (id === 'web') {
+        ctx.lineWidth = r * 0.22;
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.38, r * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - r * 0.78, cy); ctx.lineTo(cx + r * 0.78, cy); ctx.stroke();
+      } else if (id === 'f') {
+        ctx.font = `900 ${Math.round(r * 1.5)}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('f', cx, cy + r * 0.1);
+      } else if (id === 'ig') {
+        ctx.lineWidth = r * 0.2;
+        roundRectPath(ctx, cx - r * 0.72, cy - r * 0.72, r * 1.44, r * 1.44, r * 0.42);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + r * 0.48, cy - r * 0.48, r * 0.11, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'x') {
+        ctx.lineWidth = r * 0.24;
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.55, cy - r * 0.55); ctx.lineTo(cx + r * 0.55, cy + r * 0.55);
+        ctx.moveTo(cx + r * 0.55, cy - r * 0.55); ctx.lineTo(cx - r * 0.55, cy + r * 0.55);
+        ctx.stroke();
+      } else if (id === 'in') {
+        ctx.font = `900 ${Math.round(r * 1.05)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('in', cx, cy + r * 0.05);
+      }
+      ctx.restore();
+    }
+
+    /* Icon placements per layout: {id, label, cx, cy, r, badge: 'dark'|'accent'|'light'|null, fg} */
+    function familyIcons(W, H) {
+      const L = famCfg().layout;
+      const acc = state.accentColor;
+      const icons = [];
+      const social = (x0, y, r, step, badge, fg) => {
+        ['f', 'ig', 'x', 'in'].forEach((id, i) => {
+          icons.push({ id, label: { f: 'Facebook', ig: 'Instagram', x: 'X', in: 'LinkedIn' }[id], cx: x0 + i * step, cy: y, r, badge, fg });
+        });
+      };
+      if (L === 'agencySq') {
+        social(W * 0.070, H * 0.078, W * 0.020, W * 0.064, 'dark', '#ffffff');
+        const bar = famContactBar(W, H);
+        icons.push({ id: 'phone', label: 'Phone', cx: bar.x + bar.h * 0.52, cy: bar.y + bar.h / 2, r: bar.h * 0.30, badge: 'accent', fg: '#ffffff' });
+      } else if (L === 'agencyWide') {
+        social(W * 0.680, H * 0.875, W * 0.0135, W * 0.044, 'dark', '#ffffff');
+        icons.push({ id: 'phone', label: 'Phone', cx: W * 0.075, cy: H * 0.895, r: W * 0.011, badge: null, fg: '#ffffff' });
+      } else if (L === 'promo') {
+        const bar = famContactBar(W, H);
+        icons.push({ id: 'phone', label: 'Phone', cx: bar.x + bar.h * 0.52, cy: bar.y + bar.h / 2, r: bar.h * 0.30, badge: 'accent', fg: '#ffffff' });
+        social(W * 0.075, H * 0.062, W * 0.018, W * 0.058, 'light', '#17222e');
+      } else if (L === 'food') {
+        social(W * 0.720, H * 0.062, W * 0.018, W * 0.058, 'dark', '#ffffff');
+        const bar = famContactBar(W, H);
+        icons.push({ id: 'phone', label: 'Phone', cx: bar.x + bar.h * 0.52, cy: bar.y + bar.h / 2, r: bar.h * 0.30, badge: null, fg: '#ffffff' });
+      } else if (L === 'fit') {
+        const bar = famContactBar(W, H);
+        icons.push({ id: 'phone', label: 'Phone', cx: bar.x + bar.h * 0.55, cy: bar.y + bar.h / 2, r: bar.h * 0.30, badge: null, fg: '#101408' });
+        social(W * 0.075, H * 0.045, W * 0.016, W * 0.053, 'accent', '#101408');
+      }
+      return icons;
+    }
+
+    function drawFamilyIcons(ctx, W, H, onlyId) {
+      for (const ic of familyIcons(W, H)) {
+        if (onlyId && ic.id !== onlyId) continue;
+        if (ic.badge) {
+          ctx.save();
+          ctx.fillStyle = ic.badge === 'dark' ? '#17222e' : ic.badge === 'accent' ? state.accentColor : '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ic.cx, ic.cy, ic.r * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        drawIconGlyph(ctx, ic.id, ic.cx, ic.cy, ic.r, ic.fg);
+      }
+    }
+
+    /* ------------------------- family text parts ------------------------- */
+    /* Each part: {id, name, text (PSD string, \r = line break), lines[], size,
+       fontName, colorHex, align, x, y (centre of first line), lh} */
+    function familyTextParts(W, H) {
+      const cfg = famCfg();
+      const L = cfg.layout;
+      const acc = state.accentColor;
+      const ink = '#17222e';
+      const parts = [];
+      const P = (id, name, text, size, fontName, colorHex, align, x, y, lh, lines) => {
+        parts.push({ id, name, text, size, fontName, colorHex, align, x, y, lh: lh || 1.15, lines: lines || [text] });
+      };
+      const svc = (state.servicesText || '').split('\n').map(s => s.trim()).filter(Boolean);
+      const svcNumbered = svc.map((s, i) => `${i + 1}. ${s}`);
+      const head = (state.headline || cfg.headline).toUpperCase();
+
+      if (L === 'agencySq') {
+        P('logo', 'Logo', state.logoText || 'YOUR LOGO', W * 0.030, 'ArialMT', ink, 'right', W * 0.955, H * 0.078);
+        P('kicker', 'Kicker', (state.kicker || cfg.kicker).toUpperCase(), W * 0.020, 'ArialMT', '#8a6d1a', 'left', W * 0.545, H * 0.150);
+        const tmp = document.createElement('canvas').getContext('2d');
+        famSetFont(tmp, W * 0.066, true);
+        const hLines = famWrapLines(tmp, head, W * 0.42);
+        P('headline', 'Headline', hLines.join('\r'), W * 0.066, 'Arial-Black', ink, 'left', W * 0.545, H * 0.205, 1.04, hLines);
+        const subY = H * 0.205 + hLines.length * W * 0.066 * 1.04 + W * 0.038;
+        P('subheadline', 'Subheadline', state.subheadline || '', W * 0.026, 'ArialMT', '#3d4b5c', 'left', W * 0.545, subY);
+        const card = famServicesCard(W, H);
+        P('servicesTitle', 'Services Title', (cfg.servicesTitle || 'OUR SERVICES').toUpperCase(), W * 0.024, 'Arial-Black', acc, 'left', card.x + W * 0.030, card.y + H * 0.048);
+        P('services', 'Services List', svcNumbered.join('\r'), W * 0.0235, 'ArialMT', '#ffffff', 'left', card.x + W * 0.030, card.y + H * 0.105, 1.62, svcNumbered);
+        const bar = famContactBar(W, H);
+        P('contactPhone', 'Contact - Phone', state.phone || '', W * 0.0195, 'ArialMT', ink, 'left', bar.x + bar.h * 0.96, bar.y + bar.h / 2);
+        P('contactWeb', 'Contact - Website', state.website || '', W * 0.0155, 'ArialMT', ink, 'right', bar.x + bar.w * 0.94, bar.y + bar.h / 2);
+      } else if (L === 'agencyWide') {
+        P('logo', 'Logo', state.logoText || 'YOUR LOGO', W * 0.020, 'ArialMT', '#ffffff', 'right', W * 0.955, H * 0.085);
+        P('kicker', 'Kicker', (state.kicker || cfg.kicker).toUpperCase(), W * 0.016, 'ArialMT', '#ffe1b8', 'left', W * 0.060, H * 0.195);
+        const tmp = document.createElement('canvas').getContext('2d');
+        famSetFont(tmp, W * 0.050, true);
+        const hLines = famWrapLines(tmp, head, W * 0.325);
+        P('headline', 'Headline', hLines.join('\r'), W * 0.050, 'Arial-Black', '#ffffff', 'left', W * 0.060, H * 0.295, 1.05, hLines);
+        const tmp2 = document.createElement('canvas').getContext('2d');
+        famSetFont(tmp2, W * 0.0135, false);
+        const sLines = famWrapLines(tmp2, state.subheadline || '', W * 0.30);
+        const subY = H * 0.295 + hLines.length * W * 0.050 * 1.05 + W * 0.026;
+        P('subheadline', 'Subheadline', sLines.join('\r'), W * 0.0135, 'ArialMT', '#f3f4f6', 'left', W * 0.060, subY, 1.35, sLines);
+        P('contactBtn', 'Contact Button', 'CONTACT US', W * 0.014, 'Arial-Black', '#ffffff', 'center', W * 0.1375, H * 0.817);
+        P('contactPhone', 'Contact - Phone', state.phone || '', W * 0.013, 'ArialMT', '#ffffff', 'left', W * 0.095, H * 0.895);
+        P('sideKicker', 'Side Heading', (cfg.sideKicker || '').toUpperCase(), W * 0.0145, 'Arial-Black', '#ffffff', 'left', W * 0.665, H * 0.235);
+        const card = famServicesCard(W, H);
+        P('servicesTitle', 'Services Title', (cfg.servicesTitle || 'OUR SERVICES').toUpperCase(), W * 0.0135, 'Arial-Black', '#ffffff', 'center', card.x + card.w / 2, card.y + H * 0.048);
+        P('services', 'Services List', svcNumbered.join('\r'), W * 0.0128, 'ArialMT', ink, 'left', card.x + W * 0.020, card.y + H * 0.150, 1.95, svcNumbered);
+        P('follow', 'Follow Label', 'Follow Us Now', W * 0.012, 'ArialMT', '#ffffff', 'left', W * 0.665, H * 0.815);
+      } else if (L === 'promo') {
+        P('kicker', 'Kicker', (state.kicker || cfg.kicker).toUpperCase(), W * 0.021, 'ArialMT', '#ffd9e2', 'center', W * 0.5, H * 0.085);
+        const tmp = document.createElement('canvas').getContext('2d');
+        famSetFont(tmp, W * 0.098, true);
+        const hLines = famWrapLines(tmp, head, W * 0.88);
+        P('headline', 'Headline', hLines.join('\r'), W * 0.098, 'Arial-Black', '#ffffff', 'center', W * 0.5, H * 0.185, 1.02, hLines);
+        const subY = H * 0.185 + hLines.length * W * 0.098 * 1.02 + W * 0.030;
+        P('subheadline', 'Subheadline', state.subheadline || '', W * 0.027, 'ArialMT', '#ffe4ea', 'center', W * 0.5, subY);
+        P('offer', 'Offer Badge', (state.offerText || cfg.offer || 'SALE').toUpperCase(), W * 0.037, 'Arial-Black', ink, 'center', W * 0.168, H * 0.168);
+        const card = famServicesCard(W, H);
+        P('servicesTitle', 'Services Title', (cfg.servicesTitle || '').toUpperCase(), W * 0.023, 'Arial-Black', acc, 'left', card.x + W * 0.030, card.y + H * 0.052);
+        P('services', 'Services List', svc.map(s => '\u2713 ' + s).join('\r'), W * 0.023, 'ArialMT', '#ffffff', 'left', card.x + W * 0.030, card.y + H * 0.112, 1.66, svc.map(s => '\u2713 ' + s));
+        const bar = famContactBar(W, H);
+        P('contactPhone', 'Contact - Phone', state.phone || '', W * 0.024, 'ArialMT', ink, 'left', bar.x + bar.h * 1.05, bar.y + bar.h / 2);
+        P('contactWeb', 'Contact - Website', state.website || '', W * 0.020, 'ArialMT', ink, 'right', bar.x + bar.w * 0.955, bar.y + bar.h / 2);
+        P('logo', 'Logo', state.logoText || 'YOUR LOGO', W * 0.024, 'ArialMT', '#ffffff', 'right', W * 0.955, H * 0.062);
+      } else if (L === 'food') {
+        P('logo', 'Logo', state.logoText || 'YOUR LOGO', W * 0.028, 'ArialMT', ink, 'left', W * 0.060, H * 0.062);
+        P('kicker', 'Kicker', (state.kicker || cfg.kicker).toUpperCase(), W * 0.020, 'ArialMT', '#b45309', 'left', W * 0.060, H * 0.165);
+        const tmp = document.createElement('canvas').getContext('2d');
+        famSetFont(tmp, W * 0.076, true);
+        const hLines = famWrapLines(tmp, head, W * 0.44);
+        P('headline', 'Headline', hLines.join('\r'), W * 0.076, 'Arial-Black', ink, 'left', W * 0.060, H * 0.255, 1.04, hLines);
+        const subY = H * 0.255 + hLines.length * W * 0.076 * 1.04 + W * 0.034;
+        P('subheadline', 'Subheadline', state.subheadline || '', W * 0.024, 'ArialMT', '#5b4636', 'left', W * 0.060, subY);
+        const card = famServicesCard(W, H);
+        P('servicesTitle', 'Services Title', (cfg.servicesTitle || '').toUpperCase(), W * 0.024, 'Arial-Black', '#b45309', 'left', card.x + W * 0.030, card.y + H * 0.050);
+        P('services', 'Menu List', svc.join('\r'), W * 0.023, 'ArialMT', ink, 'left', card.x + W * 0.030, card.y + H * 0.108, 1.66, svc);
+        const bar = famContactBar(W, H);
+        P('contactPhone', 'Contact - Phone', state.phone || '', W * 0.024, 'ArialMT', '#ffffff', 'left', bar.x + bar.h * 1.05, bar.y + bar.h / 2);
+        P('contactWeb', 'Contact - Website', state.website || '', W * 0.018, 'ArialMT', '#f5e7d3', 'right', bar.x + bar.w * 0.94, bar.y + bar.h / 2);
+      } else if (L === 'fit') {
+        P('logo', 'Logo', state.logoText || 'YOUR LOGO', W * 0.024, 'ArialMT', '#ffffff', 'right', W * 0.930, H * 0.045);
+        P('kicker', 'Kicker', (state.kicker || cfg.kicker).toUpperCase(), W * 0.021, 'ArialMT', acc, 'left', W * 0.070, H * 0.600);
+        const tmp = document.createElement('canvas').getContext('2d');
+        famSetFont(tmp, W * 0.082, true);
+        const hLines = famWrapLines(tmp, head, W * 0.84);
+        P('headline', 'Headline', hLines.join('\r'), W * 0.082, 'Arial-Black', '#ffffff', 'left', W * 0.070, H * 0.672, 1.03, hLines);
+        const subY = H * 0.672 + hLines.length * W * 0.082 * 1.03 + W * 0.030;
+        P('subheadline', 'Subheadline', state.subheadline || '', W * 0.025, 'ArialMT', '#d7e6c3', 'left', W * 0.070, subY);
+        const card = famServicesCard(W, H);
+        P('servicesTitle', 'Services Title', (cfg.servicesTitle || '').toUpperCase(), W * 0.020, 'Arial-Black', acc, 'left', card.x + W * 0.028, card.y + card.h / 2);
+        const svcNum = svc.map((s2, i) => `${i + 1}. ${s2}`);
+        const half = Math.ceil(svcNum.length / 2);
+        const svcLines = [svcNum.slice(0, half).join('     '), svcNum.slice(half).join('     ')].filter(Boolean);
+        P('services', 'Programs List', svcLines.join('\r'), W * 0.019, 'ArialMT', '#ffffff', 'left', card.x + W * 0.185, card.y + card.h / 2 - W * 0.019 * 0.75, 1.5, svcLines);
+        const bar = famContactBar(W, H);
+        P('contactPhone', 'Contact - Phone', state.phone || '', W * 0.023, 'ArialMT', '#101408', 'left', bar.x + bar.h * 1.1, bar.y + bar.h / 2);
+        P('contactWeb', 'Contact - Website', state.website || '', W * 0.019, 'ArialMT', '#101408', 'right', bar.x + bar.w * 0.96, bar.y + bar.h / 2);
+      }
+      return parts.filter(p => (p.text || '').trim().length > 0);
+    }
+
+    function drawFamilyTextPart(ctx, partId, W, H) {
+      const parts = familyTextParts(W, H);
+      for (const p of parts) {
+        if (partId !== 'all' && p.id !== partId) continue;
+        const rgb = hexToRgb(p.colorHex);
+        ctx.save();
+        famSetFont(ctx, p.size, p.fontName === 'Arial-Black');
+        ctx.fillStyle = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+        ctx.textAlign = p.align;
+        ctx.textBaseline = 'middle';
+        p.lines.forEach((line, i) => {
+          ctx.fillText(line, p.x, p.y + i * p.size * p.lh);
+        });
+        ctx.restore();
+      }
+    }
+
+    function familyTextSpec(partId, W, H) {
+      const p = familyTextParts(W, H).find(q => q.id === partId);
+      if (!p) return null;
+      return {
+        text: p.text, fontSize: Math.round(p.size),
+        fontName: p.fontName, color: hexToRgb(p.colorHex),
+        anchorX: p.x, anchorY: p.y + p.size * 0.35,
+        align: p.align, name: p.name, lines: p.lines, size: p.size, lh: p.lh, x: p.x, y: p.y
+      };
+    }
+
+    /* ------------------------- family layer drawing ------------------------- */
+    function drawFamilyBackground(ctx, W, H) {
+      if (state.bgStyle === 'transparent') return;
+      const L = famCfg().layout;
+      const acc = state.accentColor;
+      if (L === 'agencySq') {
+        ctx.fillStyle = '#f6f1e7';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = acc;
+        ctx.beginPath();
+        ctx.arc(W * 0.10, H * 0.06, W * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(23, 34, 46, 0.08)';
+        ctx.beginPath();
+        ctx.arc(W * 0.97, H * 0.55, W * 0.20, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (L === 'agencyWide') {
+        ctx.fillStyle = acc;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        for (let i = 0; i < 7; i++) {
+          ctx.beginPath();
+          ctx.arc(W * (0.08 + i * 0.15), H * (i % 2 ? 0.88 : 0.10), W * 0.055, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const g = ctx.createRadialGradient(W * 0.51, H * 0.5, 10, W * 0.51, H * 0.5, W * 0.30);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0.20)');
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      } else if (L === 'promo') {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, acc);
+        g.addColorStop(1, '#14060d');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.beginPath();
+        ctx.arc(W * 0.92, H * 0.10, W * 0.30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(W * 0.04, H * 0.94, W * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (L === 'food') {
+        ctx.fillStyle = '#faf3e3';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = rgba(acc, 0.20);
+        ctx.beginPath();
+        ctx.arc(W * 0.755, H * 0.325, W * 0.27, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(43, 26, 18, 0.05)';
+        ctx.beginPath();
+        ctx.arc(W * 0.03, H * 0.98, W * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (L === 'fit') {
+        ctx.fillStyle = '#0a0e0b';
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function drawFamilyStructure(ctx, W, H) {
+      const L = famCfg().layout;
+      const acc = state.accentColor;
+      const fr = familyPhotoRect(W, H);
+      // Photo frame: shadow + border (photo itself is the Artwork layer above)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+      ctx.shadowBlur = Math.max(18, W * 0.02);
+      ctx.shadowOffsetY = Math.max(8, H * 0.01);
+      ctx.fillStyle = L === 'agencyWide' ? '#ffffff' : '#e8e2d4';
+      const grow = L === 'fit' ? 0 : Math.max(6, W * 0.008);
+      roundRectPath(ctx, fr.x - grow, fr.y - grow, fr.w + grow * 2, fr.h + grow * 2, fr.r + grow);
+      ctx.fill();
+      ctx.restore();
+
+      const card = famServicesCard(W, H);
+      if (L === 'agencySq') {
+        ctx.fillStyle = '#17222e';
+        roundRectPath(ctx, card.x, card.y, card.w, card.h, card.r);
+        ctx.fill();
+      } else if (L === 'agencyWide') {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = '#ffffff';
+        roundRectPath(ctx, card.x, card.y, card.w, card.h, card.r);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#17222e';
+        roundRectPath(ctx, card.x, card.y, card.w, H * 0.095, card.r);
+        ctx.fill();
+        ctx.fillRect(card.x, card.y + H * 0.06, card.w, H * 0.035);
+        // contact button (dark pill)
+        ctx.fillStyle = '#17222e';
+        roundRectPath(ctx, W * 0.060, H * 0.780, W * 0.155, H * 0.075, 999);
+        ctx.fill();
+      } else if (L === 'promo') {
+        ctx.fillStyle = 'rgba(10, 6, 10, 0.55)';
+        roundRectPath(ctx, card.x, card.y, card.w, card.h, card.r);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        roundRectPath(ctx, card.x, card.y, card.w, card.h, card.r);
+        ctx.stroke();
+        // offer burst
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(W * 0.168, H * 0.168, W * 0.105, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = acc;
+        ctx.lineWidth = W * 0.010;
+        ctx.beginPath();
+        ctx.arc(W * 0.168, H * 0.168, W * 0.098, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (L === 'food') {
+        ctx.save();
+        ctx.shadowColor = 'rgba(43, 26, 18, 0.18)';
+        ctx.shadowBlur = 26;
+        ctx.shadowOffsetY = 10;
+        ctx.fillStyle = '#ffffff';
+        roundRectPath(ctx, card.x, card.y, card.w, card.h, card.r);
+        ctx.fill();
+        ctx.restore();
+      } else if (L === 'fit') {
+        // dark gradient over the photo's lower half + panel behind programs
+        const g = ctx.createLinearGradient(0, H * 0.34, 0, H * 0.80);
+        g.addColorStop(0, 'rgba(10, 14, 11, 0)');
+        g.addColorStop(1, 'rgba(10, 14, 11, 0.92)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, H * 0.34, W, H * 0.46);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        roundRectPath(ctx, card.x, card.y, card.w, card.h, card.r);
+        ctx.fill();
+        ctx.fillStyle = acc;
+        ctx.fillRect(0, H * 0.655, W, H * 0.006);
+      }
+
+      const bar = famContactBar(W, H);
+      if (bar) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = L === 'food' ? '#2b1a12' : L === 'fit' ? acc : '#ffffff';
+        roundRectPath(ctx, bar.x, bar.y, bar.w, bar.h, bar.h / 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawFamilyPhoto(ctx, W, H) {
+      const fr = familyPhotoRect(W, H);
+      ctx.save();
+      roundRectPath(ctx, fr.x, fr.y, fr.w, fr.h, fr.r);
+      ctx.clip();
+      const img = state.photoImage;
+      if (img) {
+        const scale = Math.max(fr.w / img.width, fr.h / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, fr.x + (fr.w - dw) / 2, fr.y + (fr.h - dh) * 0.30, dw, dh);
+      } else {
+        const g = ctx.createLinearGradient(fr.x, fr.y, fr.x + fr.w, fr.y + fr.h);
+        g.addColorStop(0, '#5b6b80');
+        g.addColorStop(1, '#2c3644');
+        ctx.fillStyle = g;
+        ctx.fillRect(fr.x, fr.y, fr.w, fr.h);
+        // simple person silhouette placeholder
+        const cx = fr.x + fr.w / 2;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+        ctx.beginPath();
+        ctx.arc(cx, fr.y + fr.h * 0.38, fr.w * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx, fr.y + fr.h * 0.86, fr.w * 0.26, fr.h * 0.24, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.font = `700 ${Math.round(W * 0.02)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('YOUR PHOTO HERE', cx, fr.y + fr.h * 0.66);
+        ctx.font = `500 ${Math.round(W * 0.014)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.fillText('Upload Image replaces this layer', cx, fr.y + fr.h * 0.66 + W * 0.032);
+      }
+      ctx.restore();
+    }
+
+    function drawFamilyLights(ctx, W, H) {
+      const g = ctx.createRadialGradient(W * 0.22, H * 0.10, 6, W * 0.22, H * 0.10, W * 0.5);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawFamilyLayer(ctx, layerId, W, H) {
+      if (layerId === 'background') drawFamilyBackground(ctx, W, H);
+      else if (layerId === 'structure') drawFamilyStructure(ctx, W, H);
+      else if (layerId === 'artwork') drawFamilyPhoto(ctx, W, H);
+      else if (layerId === 'typography') { drawFamilyTextPart(ctx, 'all', W, H); drawFamilyIcons(ctx, W, H, null); }
+      else if (layerId === 'lights') drawFamilyLights(ctx, W, H);
+    }
+
+    function renderFamilyPartCanvas(partId, W, H) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      drawFamilyTextPart(c.getContext('2d'), partId, W, H);
+      return c;
+    }
+
+    function renderFamilyIconCanvas(iconId, W, H) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      drawFamilyIcons(c.getContext('2d'), W, H, iconId);
+      return c;
+    }
+
+    /* Mode entry/exit: canvas size, layer names, template default texts. */
+    function setupFamilyMode(mode) {
+      const F = FAMILY_MODES[mode];
+      if (F) {
+        state.width = F.w;
+        state.height = F.h;
+        const resSel = document.getElementById('resolutionSelect');
+        const resVal = `${F.w}x${F.h}`;
+        if (resSel && [...resSel.options].some(o => o.value === resVal)) resSel.value = resVal;
+        document.querySelectorAll('#deskSizeGrid .size-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-size') === resVal);
+        });
+        state.layers.forEach(l => { if (FAMILY_LAYER_NAMES[l.id]) l.name = FAMILY_LAYER_NAMES[l.id]; });
+        if (!state.textTouched) {
+          state.headline = F.headline;
+          state.subheadline = F.sub;
+          state.kicker = F.kicker;
+          state.servicesText = F.services;
+          if (F.offer) state.offerText = F.offer;
+          state.accentColor = F.defaultAccent;
+          state.autoHeadline = F.headline.toUpperCase();
+          state.familyTextFor = mode;
+          syncFamilyInputs();
+          const ci = document.getElementById('accentColorInput');
+          if (ci) ci.value = F.defaultAccent;
+          const hx = document.getElementById('accentHexText');
+          if (hx) hx.textContent = F.defaultAccent.toUpperCase();
+        }
+      } else if (state.familyTextFor) {
+        state.layers.forEach(l => {
+          if (Object.values(FAMILY_LAYER_NAMES).includes(l.name)) l.name = DEFAULT_LAYER_NAMES[l.id] || l.name;
+        });
+        if (!state.textTouched) {
+          state.headline = 'NEW EDITION';
+          state.subheadline = 'Editable Multi-Layer PSD Template';
+          state.autoHeadline = '';
+          syncFamilyInputs();
+        }
+        state.familyTextFor = null;
+      }
+      renderLayersUI();
+      if (typeof syncLayerControls === 'function') syncLayerControls();
+    }
+
+    function syncFamilyInputs() {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
+      set('headlineInput', state.headline);
+      set('subheadlineInput', state.subheadline);
+      set('kickerInput', state.kicker);
+      set('servicesInput', state.servicesText);
+      set('phoneInput', state.phone);
+      set('websiteInput', state.website);
+      set('logoInput', state.logoText);
+      set('offerInput', state.offerText);
+    }
+
+    /* Commercial PSD for the family: Typography group of real text layers +
+       Icons group of separate named raster layers. */
+    function buildFamilyPsdBytes() {
+      const W = state.width;
+      const H = state.height;
+      const byId = {};
+      state.layers.forEach(l => { byId[l.id] = l; });
+      const children = [];
+      children.push(agLayerFor(byId.background, W, H));
+      children.push(agLayerFor(byId.structure, W, H));
+      children.push(agLayerFor(byId.artwork, W, H));
+      const typo = byId.typography;
+      const tOp = (typo.opacity == null ? 100 : typo.opacity) / 100;
+      const iconGroup = { name: 'Icons', opened: true, hidden: !typo.visible, children: [] };
+      const seen = new Set();
+      for (const ic of familyIcons(W, H)) {
+        if (seen.has(ic.id)) continue;
+        seen.add(ic.id);
+        iconGroup.children.push({
+          name: `Icon - ${ic.label}`,
+          canvas: renderFamilyIconCanvas(ic.id, W, H),
+          blendMode: 'normal', opacity: tOp, hidden: !typo.visible
+        });
+      }
+      if (iconGroup.children.length) children.push(iconGroup);
+      const group = { name: 'Typography', opened: true, hidden: !typo.visible, children: [] };
+      for (const p of familyTextParts(W, H)) {
+        const spec = familyTextSpec(p.id, W, H);
+        group.children.push({
+          name: p.name,
+          canvas: renderFamilyPartCanvas(p.id, W, H),
+          blendMode: 'normal', opacity: tOp, hidden: !typo.visible,
+          text: {
+            text: spec.text,
+            font: { name: spec.fontName },
+            fontSize: spec.fontSize,
+            fillColor: spec.color,
+            paragraphStyle: { justification: spec.align === 'right' ? 'right' : spec.align === 'center' ? 'center' : 'left' },
+            transform: [1, 0, 0, 1, spec.anchorX, spec.anchorY]
+          }
+        });
+      }
+      children.push(group);
+      children.push(agLayerFor(byId.lights, W, H));
+      const psd = {
+        width: W, height: H,
+        canvas: buildMergedCompositeCanvas(W, H),
+        imageResources: {
+          resolutionInfo: {
+            horizontalResolution: state.dpi, horizontalResolutionUnit: 'PPI', widthUnit: 'Inches',
+            verticalResolution: state.dpi, verticalResolutionUnit: 'PPI', heightUnit: 'Inches'
+          }
+        },
+        children: children
+      };
+      return window.agPsd.writePsdUint8Array(psd, { generateThumbnail: true });
     }
 
     /* =========================================================================
@@ -27027,6 +27780,7 @@ module.exports = ZStream;
     }
 
     function countExportTextLayers() {
+      if (isFamilyMode()) return familyTextParts(state.width, state.height).length;
       if (state.mode === 'overlay') return 0;
       let n = 0;
       if ((state.headline || 'NEW EDITION').trim()) n++;
@@ -27035,6 +27789,7 @@ module.exports = ZStream;
     }
 
     function buildCommercialPsdBytes() {
+      if (isFamilyMode()) return buildFamilyPsdBytes();
       const width = state.width;
       const height = state.height;
       const children = [];
@@ -27303,6 +28058,7 @@ module.exports = ZStream;
 
     function selectTemplateMode(mode) {
       state.mode = mode;
+      setupFamilyMode(mode);
       document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
       });
@@ -27394,10 +28150,17 @@ module.exports = ZStream;
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          state.artworkImage = img;
-          renderCompositePreview();
-          setSourceBadge(`Local Image (${file.name})`, false);
-          setStatus(`Loaded "${file.name}" into Main Artwork layer.`, 'success');
+          if (isFamilyMode()) {
+            state.photoImage = img;
+            renderCompositePreview();
+            setSourceBadge(`Photo Layer (${file.name})`, false);
+            setStatus(`Loaded "${file.name}" into the Photo - Replace Me layer.`, 'success');
+          } else {
+            state.artworkImage = img;
+            renderCompositePreview();
+            setSourceBadge(`Local Image (${file.name})`, false);
+            setStatus(`Loaded "${file.name}" into Main Artwork layer.`, 'success');
+          }
         };
         img.onerror = () => setStatus('Could not decode uploaded image.', 'error');
         img.src = ev.target.result;
@@ -27407,13 +28170,32 @@ module.exports = ZStream;
 
     document.getElementById('headlineInput').addEventListener('input', (e) => {
       state.headline = e.target.value;
+      state.textTouched = true;
       renderCompositePreview();
     });
 
     document.getElementById('subheadlineInput').addEventListener('input', (e) => {
       state.subheadline = e.target.value;
+      state.textTouched = true;
       renderCompositePreview();
     });
+
+    /* v3: Agency / Poster family fields (Text & Branding panel). */
+    const famBind = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', (e) => {
+        state[key] = e.target.value;
+        state.textTouched = true;
+        renderCompositePreview();
+        refreshExportDesk();
+      });
+    };
+    famBind('kickerInput', 'kicker');
+    famBind('servicesInput', 'servicesText');
+    famBind('phoneInput', 'phone');
+    famBind('websiteInput', 'website');
+    famBind('logoInput', 'logoText');
+    famBind('offerInput', 'offerText');
 
     document.getElementById('accentColorInput').addEventListener('input', (e) => {
       state.accentColor = e.target.value;
@@ -27561,6 +28343,11 @@ module.exports = ZStream;
       state.accentColor = '#6366f1';
       state.prompt = 'Minimalist matte black cosmetic bottle on stone podium, soft studio rim lighting';
       state.artworkImage = null;
+      state.photoImage = null;
+      state.textTouched = false;
+      state.kicker = 'WE ARE CREATIVE';
+      state.servicesText = 'Strategy And Planning\nCorporate Finance\nBrand Solution\nMarketing Strategy\nMarket Research';
+      state.offerText = '70% OFF';
       state.seed = 108;
       state.dpi = 72;
       state.bgStyle = 'auto';
@@ -27655,6 +28442,20 @@ module.exports = ZStream;
 
       const rows = [];
       for (const layer of state.layers) { // panel order: top -> bottom
+        if (layer.id === 'typography' && isFamilyMode()) {
+          rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Typography</span><span class="s-meta">folder \u2022 ${layer.opacity == null ? 100 : layer.opacity}%${layer.visible ? '' : ' \u2022 hidden'}</span></div>` });
+          for (const p of familyTextParts(state.width, state.height)) {
+            rows.push({ html: `<div class="struct-row child"><span class="tag-text">TEXT</span><span class="s-name">${p.name} — "${p.text.replace(/\r/g, ' / ').slice(0, 34)}"</span><span class="s-meta">editable</span></div>` });
+          }
+          rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Icons</span><span class="s-meta">folder \u2022 separate layers</span></div>` });
+          const seenI = new Set();
+          for (const ic of familyIcons(state.width, state.height)) {
+            if (seenI.has(ic.id)) continue;
+            seenI.add(ic.id);
+            rows.push({ html: `<div class="struct-row child"><span class="tag-raster">RASTER</span><span class="s-name">Icon - ${ic.label}</span><span class="s-meta">shape layer</span></div>` });
+          }
+          continue;
+        }
         if (layer.id === 'typography' && state.mode !== 'overlay') {
           rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Typography</span><span class="s-meta">folder \u2022 ${layer.opacity == null ? 100 : layer.opacity}%${layer.visible ? '' : ' \u2022 hidden'}</span></div>` });
           rows.push({ html: `<div class="struct-row child"><span class="tag-text">TEXT</span><span class="s-name">Headline — "${(state.headline || 'NEW EDITION').toUpperCase()}"</span><span class="s-meta">editable</span></div>` });
@@ -27670,7 +28471,7 @@ module.exports = ZStream;
 
       const visibleCount = state.layers.filter(l => l.visible).length;
       const textCount = countExportTextLayers();
-      const rasterCount = state.mode === 'overlay' ? 5 : 7;
+      const rasterCount = isFamilyMode() ? 5 + familyIcons(state.width, state.height).length : (state.mode === 'overlay' ? 5 : 7);
       const estMb = (state.width * state.height * 4 * (rasterCount + 1) / (1024 * 1024)).toFixed(1);
       const checks = [];
       checks.push({ pass: visibleCount > 0, label: `${visibleCount} of ${state.layers.length} layers visible` });
@@ -27751,6 +28552,16 @@ module.exports = ZStream;
         return c.toDataURL('image/png');
       } catch (e) { return null; }
     }
+    function photoToDataUrl() {
+      if (!state.photoImage) return null;
+      try {
+        const c = document.createElement('canvas');
+        c.width = state.photoImage.naturalWidth || state.photoImage.width;
+        c.height = state.photoImage.naturalHeight || state.photoImage.height;
+        c.getContext('2d').drawImage(state.photoImage, 0, 0);
+        return c.toDataURL('image/png');
+      } catch (e) { return null; }
+    }
     function renderProjList() {
       const store = loadProjectStore();
       const names = Object.keys(store).sort((a, b) => (store[b].savedAt || 0) - (store[a].savedAt || 0));
@@ -27815,7 +28626,15 @@ module.exports = ZStream;
         bgStyle: state.bgStyle,
         fileNameBase: state.fileNameBase,
         layers: state.layers.map(l => ({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity == null ? 100 : l.opacity })),
-        artwork: artworkToDataUrl()
+        artwork: artworkToDataUrl(),
+        photo: photoToDataUrl(),
+        kicker: state.kicker,
+        servicesText: state.servicesText,
+        phone: state.phone,
+        website: state.website,
+        logoText: state.logoText,
+        offerText: state.offerText,
+        textTouched: state.textTouched
       };
       if (saveProjectStore(store)) {
         nameInput.value = '';
@@ -27838,6 +28657,13 @@ module.exports = ZStream;
       state.dpi = rec.dpi || 72;
       state.bgStyle = rec.bgStyle || 'auto';
       state.fileNameBase = rec.fileNameBase || '';
+      state.kicker = rec.kicker || state.kicker;
+      state.servicesText = rec.servicesText || state.servicesText;
+      state.phone = rec.phone || state.phone;
+      state.website = rec.website || state.website;
+      state.logoText = rec.logoText || state.logoText;
+      state.offerText = rec.offerText || state.offerText;
+      state.textTouched = !!rec.textTouched;
       if (Array.isArray(rec.layers) && rec.layers.length) {
         const byId = {};
         state.layers.forEach(l => { byId[l.id] = l; });
@@ -27863,6 +28689,7 @@ module.exports = ZStream;
       document.getElementById('dpiSelect').value = String(state.dpi);
       document.getElementById('bgStyleSelect').value = state.bgStyle;
       document.getElementById('deskFileName').value = state.fileNameBase;
+      syncFamilyInputs();
       const resVal = `${state.width}x${state.height}`;
       const resSel = document.getElementById('resolutionSelect');
       if ([...resSel.options].some(o => o.value === resVal)) resSel.value = resVal;
@@ -27876,16 +28703,28 @@ module.exports = ZStream;
         switchView('create');
         setStatus(`Project "${name}" loaded.`, 'success');
       };
+      let pendingLoads = 0;
+      const loadDone = () => { pendingLoads--; if (pendingLoads <= 0) finish(); };
       if (rec.artwork) {
+        pendingLoads++;
         const img = new Image();
-        img.onload = () => { state.artworkImage = img; setSourceBadge('Project Artwork (Library)', false); finish(); };
-        img.onerror = () => { state.artworkImage = null; finish(); };
+        img.onload = () => { state.artworkImage = img; setSourceBadge('Project Artwork (Library)', false); loadDone(); };
+        img.onerror = () => { state.artworkImage = null; loadDone(); };
         img.src = rec.artwork;
       } else {
         state.artworkImage = null;
         setSourceBadge('Studio Procedural Render', false);
-        finish();
       }
+      if (rec.photo) {
+        pendingLoads++;
+        const pimg = new Image();
+        pimg.onload = () => { state.photoImage = pimg; loadDone(); };
+        pimg.onerror = () => { state.photoImage = null; loadDone(); };
+        pimg.src = rec.photo;
+      } else {
+        state.photoImage = null;
+      }
+      if (pendingLoads === 0) finish();
     }
     document.getElementById('clearProjectsBtn').addEventListener('click', () => {
       if (!window.confirm('Delete every saved project from this browser?')) return;
