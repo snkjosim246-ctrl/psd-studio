@@ -1124,7 +1124,7 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>About</h3>
-        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.2 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
+        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.3 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit · v4.3 edge containment (nothing clipped at the canvas edge), grain under the photo, commercial photo gate + full-bleed photo zones) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
         <button type="button" id="settingsAboutBtn" class="btn-secondary btn-sm">About PSD Export</button>
       </section>
 
@@ -26492,12 +26492,7 @@ module.exports = ZStream;
         previewCtx.globalCompositeOperation = layer.psdBlend === 'scrn' ? 'screen' : 'source-over';
         previewCtx.drawImage(layerCvs, 0, 0);
         previewCtx.restore();
-      }
-      if (state.mode === 'prompt' && state.promptSpec && state.promptSpec.grain > 0) {
-        previewCtx.save();
-        previewCtx.globalCompositeOperation = 'overlay';
-        previewCtx.drawImage(renderGrainCanvas(w, h, state.promptSpec.grain), 0, 0);
-        previewCtx.restore();
+        if (layer.id === 'background') drawGrainUnderPhoto(previewCtx, w, h);
       }
     }
 
@@ -27943,6 +27938,15 @@ module.exports = ZStream;
       return (base || `PSD-Studio-Pro-${state.mode}-${state.width}x${state.height}`) + '.psd';
     }
 
+    function drawGrainUnderPhoto(ctx, w, h) {
+      // v4.3: grain textures the background only — drawn immediately after
+      // the Background layer, so shapes, photo and text stay clean.
+      if (!(state.mode === 'prompt' && state.promptSpec && state.promptSpec.grain > 0)) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.drawImage(renderGrainCanvas(w, h, state.promptSpec.grain), 0, 0);
+      ctx.restore();
+    }
     function buildMergedCompositeCanvas(width, height) {
       const c = document.createElement('canvas');
       c.width = width;
@@ -27957,12 +27961,7 @@ module.exports = ZStream;
         x.globalCompositeOperation = layer.psdBlend === 'scrn' ? 'screen' : 'source-over';
         x.drawImage(lc, 0, 0);
         x.restore();
-      }
-      if (state.mode === 'prompt' && state.promptSpec && state.promptSpec.grain > 0) {
-        x.save();
-        x.globalCompositeOperation = 'overlay';
-        x.drawImage(renderGrainCanvas(width, height, state.promptSpec.grain), 0, 0);
-        x.restore();
+        if (layer.id === 'background') drawGrainUnderPhoto(x, width, height);
       }
       return c;
     }
@@ -29052,11 +29051,11 @@ module.exports = ZStream;
        separate hand-built engine. Adding a module = adding an entry.
        ================================================================ */
     const PROMPT_MODULES = {
-      social:    { label: 'Social Media', sizes: ['post', 'portrait45', 'story', 'thumb', 'fbad'], keywords: ['social media post', 'facebook post', 'instagram post', 'social post'], guidance: 'Bold single-message composition: one dominant headline, one focal zone (photo slot or one big shape), one short supporting line, and a small social/contact icon row at an edge. Square posts are centre-weighted or a left-photo / right-text split.' },
-      productad: { label: 'Product Advertisement', sizes: ['post', 'pad', 'wide'], keywords: ['product ad', 'product advertisement', 'advertisement design'], guidance: 'Product hero zone (photo slot) occupying 40-60% of the canvas, headline above or beside it, 2-4 short benefit lines as a list, an offer/price badge (ellipse or pill shape + badge text), and a CTA pill near the bottom.' },
+      social:    { label: 'Social Media', sizes: ['post', 'portrait45', 'story', 'thumb', 'fbad'], keywords: ['social media post', 'facebook post', 'instagram post', 'social post'], guidance: 'Bold single-message composition: one dominant headline, one focal zone (photo slot or one big shape), one short supporting line, and a small social/contact icon row at an edge. Square posts are centre-weighted or a left-photo / right-text split. Promotional posts are never sparse: headline, supporting line, focal zone and a CTA or icon row, spread over the whole canvas.' },
+      productad: { label: 'Product Advertisement', sizes: ['post', 'pad', 'wide'], keywords: ['product ad', 'product advertisement', 'advertisement design'], guidance: 'Product hero zone (photo slot) occupying 40-60% of the canvas, headline above or beside it, 2-4 short benefit lines as a list, an offer/price badge (ellipse or pill shape + badge text), and a CTA pill near the bottom. Never sparse: headline, offer badge, photo slot, benefit list and CTA are all required — at least 8 elements.' },
       packaging: { label: 'Packaging & Mockup', sizes: ['post', 'studio43'], keywords: ['packaging mockup', 'box mockup', 'package presentation'], guidance: 'Clean presentation layout: one large central replaceable image layer zone for the package/product shot, logo text at the top, product-name headline, and a small feature list. The image zone is a replaceable layer, never a smart object.' },
       business:  { label: 'Business & Corporate', sizes: ['wide', 'post', 'flyer', 'card'], keywords: ['business agency', 'corporate', 'company profile', 'agency post'], guidance: 'Conservative grid: logo text in a top corner, headline left-aligned, a structured services list inside a card-shaped zone, and a contact bar with phone/website along the bottom. Restrained palette: deep navy or charcoal plus one accent colour.' },
-      food:      { label: 'Restaurant & Food', sizes: ['post', 'flyer', 'pad'], keywords: ['restaurant', 'food promo', 'coffee shop', 'cafe', 'bakery', 'menu promo'], guidance: 'Warm appetising palette. Menu-style designs: title at the top and a priced list (lines like "Grilled Salmon — $18") in one column inside a card zone. Promo designs: photo slot for the dish, an offer badge, and an order contact bar.' },
+      food:      { label: 'Restaurant & Food', sizes: ['post', 'flyer', 'pad'], keywords: ['restaurant', 'food promo', 'coffee shop', 'cafe', 'bakery', 'menu promo'], guidance: 'Warm appetising palette. Menu-style designs: title at the top and a priced list (lines like "Grilled Salmon — $18") in one column inside a card zone. Promo designs: photo slot for the dish, an offer badge, and an order contact bar. Promo posters need at least 8 elements: headline, photo, price/offer badge, a menu or info list block, and a CTA or order bar — never a photo and a headline alone with an empty middle.' },
       event:     { label: 'Event & Poster', sizes: ['poster', 'post', 'wide'], keywords: ['event poster', 'concert', 'party flyer', 'festival', 'conference'], guidance: 'Poster hierarchy: the event name as an oversized headline, date and venue as strong subheadline lines, supporting details as a list. High contrast and dramatic diagonal or radial shapes.' },
       resume:    { label: 'Resume & CV', sizes: ['a4', 'letter'], keywords: ['resume', 'cv', 'curriculum vitae', 'job application'], guidance: 'A document, NOT an ad: light background, a coloured sidebar shape about 30% wide on the left holding a contact list, and a main column with the person name as the headline at the top, then section titles and body lines for Profile, Experience, Education and Skills. Body text 34-44px at this canvas size, generous margins, no giant display type.' },
       branding:  { label: 'Apparel & Branding Mockup', sizes: ['card', 'post', 'pad'], keywords: ['branding mockup', 'brand identity', 'apparel mockup', 't-shirt mockup', 'tshirt'], guidance: 'Business cards use the small landscape card canvas with two zones: a logo/name zone and a contact zone, minimal shapes. Apparel presentations use a central replaceable image layer for the garment with a brand headline and small caption lines.' },
@@ -29079,8 +29078,8 @@ module.exports = ZStream;
       educationposter:{ label: 'Education Poster', sizes: ['poster', 'flyer'], keywords: ['education poster', 'course poster', 'school admission', 'coaching', 'training institute', 'admission open'], guidance: 'Bright trustworthy design: institution/course headline, subjects or courses list, an admission/offer badge, contact bar at the bottom, optional photo slot for students/campus.' },
       fitnessposter:{ label: 'Fitness / Gym Poster', sizes: ['poster', 'pad'], keywords: ['fitness poster', 'gym poster', 'workout', 'yoga poster', 'zumba'], guidance: 'Dark energetic design: huge condensed-feel headline, class schedule list, price/offer badge, photo slot for the athlete, lime or orange energy accents.' },
       gamingposter:{ label: 'Gaming Poster', sizes: ['poster', 'wide'], keywords: ['gaming', 'esports', 'game tournament', 'gaming poster', 'pubg', 'free fire'], guidance: 'Neon-on-dark design: glowing accent shapes (bright cyan/magenta on near-black), bold headline, tournament name/date lines, prize badge, photo slot optional for a character/product.' },
-      techad:    { label: 'Tech Ad', sizes: ['wide', 'post'], keywords: ['tech ad', 'gadget', 'software ad', 'app launch', 'electronics ad'], guidance: 'Sleek dark or gradient design: product photo slot as hero, headline, 3 spec/feature lines, launch badge, CTA pill.' },
-      luxurypromo:{ label: 'Luxury Promotion', sizes: ['pad', 'wide'], keywords: ['luxury', 'premium promo', 'exclusive offer', 'gold promotion'], guidance: 'Black and gold minimalism: lots of negative space, thin divider shapes, refined hierarchy with a moderate headline and small elegant supporting lines, one photo slot or none.' },
+      techad:    { label: 'Tech Ad', sizes: ['wide', 'post'], keywords: ['tech ad', 'gadget', 'software ad', 'app launch', 'electronics ad'], guidance: 'Sleek dark or gradient design: product photo slot as hero, headline, 3 spec/feature lines, launch badge, CTA pill. At least 8 elements, spread over the full canvas — no empty band in the middle.' },
+      luxurypromo:{ label: 'Luxury Promotion', sizes: ['pad', 'wide'], keywords: ['luxury', 'premium promo', 'exclusive offer', 'gold promotion'], guidance: 'Black and gold minimalism: lots of negative space, thin divider shapes, refined hierarchy with a moderate headline and small elegant supporting lines, one photo slot or none. Even when minimal, keep a headline, divider, supporting lines and a small badge or CTA — negative space is deliberate, not an empty layout.' },
       weddingalbum:{ label: 'Wedding Album', sizes: ['studio43', 'wide'], keywords: ['wedding album', 'wedding cover', 'marriage album'], guidance: 'Soft romantic layout: one large photo slot, couple names as the headline in the centre or lower third, date as a small line, minimal ornament shapes, ivory/blush palette.' },
       calendar:  { label: 'Calendar', sizes: ['a4l', 'a4'], keywords: ['calendar', 'monthly calendar', 'desk calendar', 'wall calendar'], guidance: 'Month name as headline over a calendar card zone: weekday header as one line, the date grid as list lines (rows of numbers) inside the card, a photo slot or accent band at the top, year line small.' },
       brochure:  { label: 'Brochure', sizes: ['a4', 'flyer'], keywords: ['brochure', 'leaflet', 'pamphlet', 'trifold', 'tri-fold'], guidance: 'Three vertical zones suggested by tall shapes: the first zone works as a cover (headline + photo slot), the other two hold service/feature lists and a contact block. Clean print margins.' },
@@ -29094,12 +29093,12 @@ module.exports = ZStream;
       emailmarketing:{ label: 'Email Marketing', sizes: ['email', 'pad'], keywords: ['email design', 'newsletter design', 'email header', 'email campaign'], guidance: 'Vertical email layout: header band shape with logo text, headline, 2-3 short body lines, a centred CTA pill (shape + cta text), small footer print at the bottom.' },
       restaurantbranding:{ label: 'Restaurant Branding', sizes: ['flyer', 'post'], keywords: ['restaurant branding', 'cafe branding', 'food brand', 'restaurant identity'], guidance: 'Brand-board feel: logo text as headline, a menu-highlights list, a row of palette shapes, contact bar. Warm, crafted palette.' },
       productpresentation:{ label: 'Product Presentation', sizes: ['studio43', 'wide'], keywords: ['product presentation', 'product showcase', 'product launch presentation'], guidance: 'Clean stage: a pedestal shape near the bottom, product photo slot centre-stage, product name headline above, 3 short feature lines, icon row optional.' },
-      socialad:  { label: 'Social Media Ad', sizes: ['fbad', 'post', 'pad'], keywords: ['social media ad', 'facebook ad', 'instagram ad', 'sponsored post', 'ad creative'], guidance: 'Direct-response ad: hook headline in the first third, product photo slot, price/offer badge, CTA pill, very little other text.' },
+      socialad:  { label: 'Social Media Ad', sizes: ['fbad', 'post', 'pad'], keywords: ['social media ad', 'facebook ad', 'instagram ad', 'sponsored post', 'ad creative'], guidance: 'Direct-response ad: hook headline in the first third, product photo slot, price/offer badge, CTA pill, very little other text. Still include the full set: hook headline, photo, badge, CTA and one short supporting line.' },
       fashionlookbook:{ label: 'Fashion Lookbook', sizes: ['a4', 'pad'], keywords: ['fashion', 'lookbook', 'clothing brand', 'fashion collection', 'boutique'], guidance: 'Editorial layout: model photo slot taking a full-height side, collection name as headline with lots of white space, small caption lines, restrained palette.' },
       architecture:{ label: 'Architecture Presentation', sizes: ['wide', 'studio43'], keywords: ['architecture', 'building project', 'construction company', 'interior design presentation'], guidance: 'Blueprint-clean: large building photo slot, project name headline, spec list (area, floors, year), thin line shapes as dividers, neutral palette with one accent.' },
       automotivead:{ label: 'Automotive Ad', sizes: ['wide', 'post'], keywords: ['car ad', 'automotive', 'vehicle ad', 'bike ad', 'motorcycle ad'], guidance: 'Wide car photo slot, model name as a huge headline, spec list (power, mileage, top speed), price line, dark asphalt palette with one vivid accent.' },
-      beautyad:  { label: 'Beauty / Skincare Ad', sizes: ['pad', 'post'], keywords: ['beauty ad', 'skincare', 'cosmetics', 'makeup ad', 'salon promo'], guidance: 'Soft pastel design: product photo slot, low-opacity ellipse glow shapes, elegant headline, 3 benefit lines, gentle palette (blush, cream, sage).' },
-      productscene:{ label: 'Realistic Product Scene', sizes: ['post', 'studio43'], keywords: ['product scene', 'product mockup scene', 'showcase scene', 'product photography layout'], guidance: 'Scene layout built from shapes: backdrop gradient, a surface/pedestal shape along the bottom, product photo slot centre-stage standing on it, headline at top. The photo layer is replaceable — the scene is a layout, not a rendered 3D scene.' },
+      beautyad:  { label: 'Beauty / Skincare Ad', sizes: ['pad', 'post'], keywords: ['beauty ad', 'skincare', 'cosmetics', 'makeup ad', 'salon promo'], guidance: 'Soft pastel design: product photo slot, low-opacity ellipse glow shapes, elegant headline, 3 benefit lines, gentle palette (blush, cream, sage). Include headline, product photo, offer badge, benefit list and a CTA — never a sparse two-element layout.' },
+      productscene:{ label: 'Realistic Product Scene', sizes: ['post', 'studio43'], keywords: ['product scene', 'product mockup scene', 'showcase scene', 'product photography layout'], guidance: 'Scene layout built from shapes: backdrop gradient, a surface/pedestal shape along the bottom, product photo slot centre-stage standing on it, headline at top. The photo layer is replaceable — the scene is a layout, not a rendered 3D scene. Add a headline, feature lines and a CTA or badge so the scene never looks empty.' },
       crypto:    { label: 'Crypto / Fintech', sizes: ['post', 'wide'], keywords: ['crypto', 'bitcoin', 'fintech', 'trading', 'finance app', 'blockchain'], guidance: 'Dark futuristic design: gradient shapes suggesting a mesh, abstract coin/chart shapes (ellipses/polygons), bold headline, 2-3 stat lines, app CTA pill.' },
       abstract3d:{ label: 'Abstract 3D', sizes: ['wide', 'post', 'story'], keywords: ['abstract background', '3d background', 'abstract 3d', 'gradient mesh', 'modern background'], guidance: 'Abstract composition of layered translucent ellipses, polygons and gradient shapes suggesting depth and soft 3D forms. Little or no text. (Built from 2D shapes imitating 3D — not a true 3D render.)' }
     };
@@ -29233,6 +29232,7 @@ module.exports = ZStream;
       if (spec.photoSlot && typeof raw.photoQuery === 'string' && raw.photoQuery.trim()) {
         spec.photoQuery = raw.photoQuery.trim().replace(/\s+/g, ' ').slice(0, 140);
       }
+      snapPhotoSlotFullBleed(spec); // v4.3: product/food photo zones go edge-to-edge instead of floating
       if (raw.iconRow && typeof raw.iconRow === 'object' && Array.isArray(raw.iconRow.icons)) {
         const icons = raw.iconRow.icons.map(x => String(x).toLowerCase()).filter(x => PROMPT_ICON_GLYPH[x]).slice(0, 6);
         if (icons.length) {
@@ -29252,7 +29252,7 @@ module.exports = ZStream;
           color: normHex(g.color, '#3d5a80'), opacity: clampNum(g.opacity, 0.04, 0.5, 0.22)
         }));
       }
-      spec.grain = clampNum(raw.grain, 0, 0.03, 0);
+      spec.grain = clampNum(raw.grain, 0, 0.02, 0); // v4.3: grain strength capped at 0.02 (was 0.03 — it read as dust over everything)
       // Scale repair: if the model composed at the wrong scale (content clustered
       // in a fraction of a large canvas), scale the whole layout to fill the canvas.
       (function repairScale() {
@@ -29288,6 +29288,7 @@ module.exports = ZStream;
         if (spec.iconRow) { spec.iconRow.x = sx(spec.iconRow.x); spec.iconRow.y = sy(spec.iconRow.y); spec.iconRow.size = Math.round(spec.iconRow.size * f); }
         spec.scaleRepaired = Math.round(f * 100) / 100;
       })();
+      snapPhotoSlotFullBleed(spec); // v4.3: re-run after the scale repair, which can move a snapped slot off the canvas edges
       let total = countSpecElements(spec);
       while (total > 40 && spec.shapes.length) { spec.shapes.pop(); total = countSpecElements(spec); }
       while (total > 40 && spec.texts.length) { spec.texts.pop(); total = countSpecElements(spec); }
@@ -29296,6 +29297,13 @@ module.exports = ZStream;
       // Runs for every model spec — fresh generations, all 3 variations and
       // refine results all pass through this validator.
       try { repairSpecVisuals(spec); } catch (e) { /* guards must never break generation */ }
+      // v4.3 edge containment: nothing may sit outside the canvas or inside
+      // the safe margin. Runs after the visual guards; the visual guards
+      // then re-run once (a containment nudge can create a small collision),
+      // and containment is repaired/measured last into spec.edgeCheck.
+      try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
+      try { repairSpecVisuals(spec); } catch (e) { /* guards must never break generation */ }
+      try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
       return spec;
     }
     /* ---------- visual-defect guards (v4.1) ----------
@@ -29319,8 +29327,13 @@ module.exports = ZStream;
     function vgTextBox(spec, t) {
       const ctx = vgMeasureCtx();
       ctx.font = (t.weight >= 700 ? '900 ' : '700 ') + Math.round(t.size) + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      // v4.3: the renderer applies the spec's letterSpacing (canvas
+      // letterSpacing), which widens the drawn text — measure with it too,
+      // or a tracked headline measures narrower than it renders and clips.
+      try { ctx.letterSpacing = (t.letterSpacing || 0) + 'px'; } catch (e) { /* unsupported: measure without */ }
       let w = 0;
       for (const line of t.lines) w = Math.max(w, ctx.measureText(line).width);
+      try { ctx.letterSpacing = '0px'; } catch (e) { /* noop */ }
       const lh = t.lineHeight || 1.25;
       const h = t.size * (1 + (t.lines.length - 1) * lh);
       let x0 = t.x;
@@ -29634,6 +29647,209 @@ module.exports = ZStream;
       return spec;
     }
 
+    /* ---------- v4.3 edge containment + full-bleed photo zones ----------
+       Jasim's phone tests of v4.2 (2026-12-06 ~20:29) showed two defects the
+       v4.1 guards could not see: a headline whose first letter was half-cut
+       at the canvas edge, and a price badge sitting half OUTSIDE the canvas.
+       The v4.1 guards only checked element-vs-element collisions. This pass
+       checks element-vs-CANVAS: every element box (texts measured with the
+       renderer's own metrics) must lie fully inside the canvas, with a safe
+       margin of at least 1.5% of the canvas width. Designed bleeds are the
+       only exemption: full-bleed photo edges flush with the canvas, and
+       shapes that span a full canvas dimension (bands, backdrops, contact
+       bars) — those are clamped flush, never pulled inside the margin. */
+    const FULLBLEED_CATEGORIES = ['productad', 'food', 'beautyad', 'productscene', 'socialad', 'techad', 'automotivead', 'fitnessposter', 'realestateflyer', 'travelflyer', 'fashionlookbook', 'photomanip', 'packaging', 'productpresentation', 'restaurantbranding'];
+    function snapPhotoSlotFullBleed(spec) {
+      const slot = spec.photoSlot;
+      if (!slot || !FULLBLEED_CATEGORIES.includes(spec.category)) return;
+      const W = spec.canvas.w, H = spec.canvas.h;
+      if (slot.w < 0.55 * W) return;
+      const tolX = 0.15 * W, tolY = 0.15 * H;
+      let snapped = 0;
+      if (slot.x <= tolX) { slot.w += slot.x; slot.x = 0; snapped++; }
+      if (W - (slot.x + slot.w) <= tolX) { slot.w = W - slot.x; snapped++; }
+      if (slot.y <= tolY) { slot.h += slot.y; slot.y = 0; snapped++; }
+      if (H - (slot.y + slot.h) <= tolY) { slot.h = H - slot.y; snapped++; }
+      if (snapped >= 2) { slot.shape = 'rect'; slot.fullBleed = true; }
+      else if (snapped === 1) slot.fullBleed = true;
+    }
+    function ecMargin(spec) { return Math.max(2, Math.round(spec.canvas.w * 0.015)); }
+    function ecIconRowBox(row) {
+      const r = row.size / 2;
+      const x1 = row.x + (row.icons.length - 1) * row.size * 1.55 + r;
+      return { x0: row.x - r, y0: row.y - r, x1, y1: row.y + r, w: x1 - (row.x - r), h: row.size };
+    }
+    function ecElementBoxes(spec) {
+      const els = [];
+      spec.shapes.forEach((s, i) => els.push({ kind: 'shape', idx: i, label: 'shape ' + (i + 1) + ' (' + s.type + ')', box: vgBoxOf(s) }));
+      if (spec.photoSlot) els.push({ kind: 'photo', idx: -1, label: 'photo slot', box: vgBoxOf(spec.photoSlot) });
+      if (spec.iconRow) els.push({ kind: 'icons', idx: -1, label: 'icon row', box: ecIconRowBox(spec.iconRow) });
+      spec.texts.forEach((t, i) => els.push({ kind: 'text', idx: i, label: '"' + String(t.lines[0] || t.role).slice(0, 22) + '"', box: vgTextBox(spec, t) }));
+      return els;
+    }
+    function ecShapeIsBleed(spec, b) {
+      return b.w >= 0.98 * spec.canvas.w || b.h >= 0.98 * spec.canvas.h;
+    }
+    function ecSideExempt(spec, el, side) {
+      const W = spec.canvas.w, H = spec.canvas.h, b = el.box;
+      if (el.kind === 'photo') {
+        if (side === 'l' && b.x0 <= 1) return true;
+        if (side === 't' && b.y0 <= 1) return true;
+        if (side === 'r' && b.x1 >= W - 1) return true;
+        if (side === 'b' && b.y1 >= H - 1) return true;
+        return false;
+      }
+      if (el.kind === 'shape' && ecShapeIsBleed(spec, b)) {
+        if (side === 'l' && b.x0 <= 1) return true;
+        if (side === 't' && b.y0 <= 1) return true;
+        if (side === 'r' && b.x1 >= W - 1) return true;
+        if (side === 'b' && b.y1 >= H - 1) return true;
+      }
+      return false;
+    }
+    function analyzeContainment(spec) {
+      const W = spec.canvas.w, H = spec.canvas.h, m = ecMargin(spec);
+      const bad = [];
+      for (const el of ecElementBoxes(spec)) {
+        const b = el.box;
+        const sides = [
+          ['l', -b.x0, m - b.x0], ['t', -b.y0, m - b.y0],
+          ['r', b.x1 - W, b.x1 - (W - m)], ['b', b.y1 - H, b.y1 - (H - m)]
+        ];
+        const probs = [];
+        for (const [side, hard, soft] of sides) {
+          if (hard > 1) probs.push(side + ' outside the canvas by ' + Math.round(hard) + 'px');
+          else if (soft > 1 && !ecSideExempt(spec, el, side)) probs.push(side + ' inside the ' + m + 'px safe margin');
+        }
+        if (probs.length) bad.push({ kind: el.kind, idx: el.idx, label: el.label, problems: probs });
+      }
+      return {
+        pass: bad.length === 0, margin: m, violations: bad.length,
+        details: bad.map(b => b.label + ': ' + b.problems.join(', ')),
+        elements: bad
+      };
+    }
+    function ecClampPos(pos, size, len, m, flushStart, flushEnd) {
+      if (size >= len - 1) return 0;
+      let p = pos;
+      if (!flushStart && p < m) p = m;
+      if (!flushEnd && p > len - m - size) p = len - m - size;
+      if (p < 0) p = 0;
+      if (p > len - size) p = len - size;
+      return Math.round(p);
+    }
+    function ecScaleShape(s, f) {
+      const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+      if (s.type === 'polygon' && s.points) {
+        s.points = s.points.map(p => [Math.round(cx + (p[0] - cx) * f), Math.round(cy + (p[1] - cy) * f)]);
+        s.x = Math.min(...s.points.map(p => p[0])); s.y = Math.min(...s.points.map(p => p[1]));
+        s.w = Math.max(...s.points.map(p => p[0])) - s.x; s.h = Math.max(...s.points.map(p => p[1])) - s.y;
+      } else {
+        s.w = Math.max(4, Math.round(s.w * f)); s.h = Math.max(4, Math.round(s.h * f));
+        s.x = Math.round(cx - s.w / 2); s.y = Math.round(cy - s.h / 2);
+        if (s.radius) s.radius = Math.round(s.radius * f);
+      }
+    }
+    function ecMoveShape(s, dx, dy) {
+      if (s.type === 'polygon' && s.points) {
+        s.points = s.points.map(p => [p[0] + dx, p[1] + dy]);
+        s.x += dx; s.y += dy;
+      } else { s.x += dx; s.y += dy; }
+    }
+    function ecRepairShape(spec, s, m, repairs) {
+      const W = spec.canvas.w, H = spec.canvas.h;
+      const bleed = ecShapeIsBleed(spec, vgBoxOf(s));
+      if (!bleed) {
+        let f = 1;
+        if (s.w > W - 2 * m) f = Math.min(f, (W - 2 * m) / s.w);
+        if (s.h > H - 2 * m) f = Math.min(f, (H - 2 * m) / s.h);
+        if (f < 1) { ecScaleShape(s, f); repairs.push('Edge: shrank a ' + s.type + ' shape so it fits inside the canvas'); }
+      }
+      const b = vgBoxOf(s);
+      let nx, ny;
+      if (bleed) {
+        // Designed bleed (band / backdrop / contact bar): clamp position so
+        // the shape stays flush or covering — never pulled inside the margin.
+        const loX = Math.min(0, W - s.w), hiX = Math.max(0, W - s.w);
+        const loY = Math.min(0, H - s.h), hiY = Math.max(0, H - s.h);
+        nx = Math.min(hiX, Math.max(loX, s.x)); ny = Math.min(hiY, Math.max(loY, s.y));
+      } else {
+        nx = ecClampPos(s.x, s.w, W, m, false, false);
+        ny = ecClampPos(s.y, s.h, H, m, false, false);
+      }
+      if (nx !== s.x || ny !== s.y) {
+        ecMoveShape(s, nx - s.x, ny - s.y);
+        repairs.push('Edge: moved a ' + s.type + ' shape inside the canvas (was crossing an edge)');
+      }
+    }
+    function ecRepairPhoto(spec, m, repairs) {
+      const slot = spec.photoSlot, W = spec.canvas.w, H = spec.canvas.h;
+      const fullW = slot.w >= W - 1, fullH = slot.h >= H - 1;
+      if ((!fullW && slot.w > W - 2 * m) || (!fullH && slot.h > H - 2 * m)) {
+        const f = Math.min(fullW ? 1 : (W - 2 * m) / slot.w, fullH ? 1 : (H - 2 * m) / slot.h);
+        if (f < 1) {
+          const cx = slot.x + slot.w / 2, cy = slot.y + slot.h / 2;
+          slot.w = Math.max(60, Math.round(slot.w * f)); slot.h = Math.max(60, Math.round(slot.h * f));
+          slot.x = Math.round(cx - slot.w / 2); slot.y = Math.round(cy - slot.h / 2);
+          repairs.push('Edge: shrank the photo slot so it fits inside the canvas');
+        }
+      }
+      const nx = ecClampPos(slot.x, slot.w, W, m, slot.x <= 1, slot.x + slot.w >= W - 1);
+      const ny = ecClampPos(slot.y, slot.h, H, m, slot.y <= 1, slot.y + slot.h >= H - 1);
+      if (nx !== slot.x || ny !== slot.y) {
+        slot.x = nx; slot.y = ny;
+        repairs.push('Edge: moved the photo slot inside the canvas (was crossing an edge)');
+      }
+    }
+    function ecRepairIcons(spec, m, repairs) {
+      const row = spec.iconRow, W = spec.canvas.w, H = spec.canvas.h;
+      let box = ecIconRowBox(row);
+      if (box.w > W - 2 * m && row.size > 14) {
+        row.size = Math.max(14, Math.floor(row.size * (W - 2 * m) / box.w));
+        box = ecIconRowBox(row);
+        repairs.push('Edge: shrank the icon row so it fits inside the canvas');
+      }
+      let dx = 0, dy = 0;
+      if (box.x0 < m) dx = m - box.x0; else if (box.x1 > W - m) dx = (W - m) - box.x1;
+      if (box.y0 < m) dy = m - box.y0; else if (box.y1 > H - m) dy = (H - m) - box.y1;
+      if (dx || dy) { row.x = Math.round(row.x + dx); row.y = Math.round(row.y + dy); repairs.push('Edge: moved the icon row inside the canvas'); }
+    }
+    function ecRepairText(spec, t, m, repairs) {
+      const W = spec.canvas.w, H = spec.canvas.h;
+      const label = '"' + String(t.lines[0] || t.role).slice(0, 22) + '"';
+      let box = vgTextBox(spec, t);
+      let guard = 0;
+      while ((box.w > W - 2 * m || box.h > H - 2 * m) && t.size > 10 && guard++ < 8) {
+        const f = Math.min((W - 2 * m) / Math.max(1, box.w), (H - 2 * m) / Math.max(1, box.h));
+        t.size = Math.max(10, Math.floor(t.size * Math.min(f, 0.97)));
+        box = vgTextBox(spec, t);
+      }
+      if (guard) repairs.push('Edge: shrank ' + label + ' so the text fits inside the canvas width');
+      box = vgTextBox(spec, t);
+      let dx = 0, dy = 0;
+      if (box.x0 < m) dx = m - box.x0; else if (box.x1 > W - m) dx = (W - m) - box.x1;
+      if (box.y0 < m) dy = m - box.y0; else if (box.y1 > H - m) dy = (H - m) - box.y1;
+      if (dx || dy) {
+        t.x = Math.round(t.x + dx); t.y = Math.round(t.y + dy);
+        repairs.push('Edge: moved ' + label + ' inside the canvas (was clipped at an edge)');
+      }
+    }
+    function repairSpecContainment(spec) {
+      const repairs = [];
+      const m = ecMargin(spec);
+      for (const s of spec.shapes) ecRepairShape(spec, s, m, repairs);
+      if (spec.photoSlot) ecRepairPhoto(spec, m, repairs);
+      if (spec.iconRow) ecRepairIcons(spec, m, repairs);
+      for (const t of spec.texts) ecRepairText(spec, t, m, repairs);
+      const fin = analyzeContainment(spec);
+      spec.edgeRepairs = (spec.edgeRepairs || []).concat(repairs);
+      spec.edgeCheck = {
+        pass: fin.pass, violations: fin.violations, margin: fin.margin,
+        details: fin.details, repairs: spec.edgeRepairs.length
+      };
+      return spec;
+    }
+
     function parseLayoutJson(text) {
       let s = String(text || '').trim();
       s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -29648,22 +29864,23 @@ module.exports = ZStream;
       const moduleTable = Object.entries(PROMPT_MODULES).map(([id, m]) => `- "${id}" (${m.label}) — canvases: ${m.sizes.map(s => { const c = promptCanvasById(s); return c.w + 'x' + c.h; }).join(', ')}. ${m.guidance}`).join('\n');
       return [
         'You are the layout engine of a professional PSD template generator. Design an ORIGINAL layout for the user request and return ONLY one JSON object (no markdown fences, no commentary) in EXACTLY this schema:',
-        '{"category":"social","canvas":{"w":1080,"h":1080},"background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24,"shadow":true}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center","letterSpacing":3,"lineHeight":1.05}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"photoQuery":"smiling businessman with a laptop","iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"},"archetype":"Split Left","glowSpots":[{"x":880,"y":180,"r":430,"color":"#2b4a73","opacity":0.25}],"grain":0.02}',
+        '{"category":"social","canvas":{"w":1080,"h":1080},"background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24,"shadow":true}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center","letterSpacing":3,"lineHeight":1.05}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"photoQuery":"smiling businessman laptop office photography","iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"},"archetype":"Split Left","glowSpots":[{"x":880,"y":180,"r":430,"color":"#2b4a73","opacity":0.25}],"grain":0.02}',
         'RULES:',
         '- category: pick the single best module id from the MODULES list below.',
         '- canvas: w,h MUST be one of: ' + sizeList + '. Match the module and the request (a business card is small landscape; a CV is A4 portrait; a hero banner is wide).',
         '- Coordinates are absolute pixels, origin top-left. For texts, x is the anchor (left edge when align=left, centre when center, right edge when right) and y is the vertical centre of the FIRST line. For shapes and photoSlot, x,y is the top-left corner.',
-        '- Keep elements inside the canvas with at least 4% margin. Maximum 16 shapes, 16 texts, 40 elements total.',
+        '- Keep EVERY element fully inside the canvas with at least 4% margin — headlines, badges, photo slots and shapes must never touch or cross a canvas edge (the tool measures this and rejects clipped layouts). Maximum 16 shapes, 16 texts, 40 elements total.',
+        '- PROMO COMPLETENESS: advertising/promotional designs (productad, food, socialad, beautyad, techad, social, productscene, luxurypromo, fitnessposter, gamingposter, automotivead, realestateflyer, travelflyer, restaurantbranding) must NOT be sparse: include a headline, a subheadline or offer badge, the photo slot, at least one info card or list block, a CTA pill, and a contact/icon row where relevant — at least 8 elements spread over the whole canvas, with no large empty band in the middle.',
         '- Text roles: kicker, headline, subheadline, body, list, contact, logo, badge, cta. A "list" text uses "lines":["...","..."] instead of "text". Multi-line non-list text may use \\n inside "text".',
         '- Use the user\'s own words VERBATIM where they give text (names, headlines, phone numbers, email, prices). Otherwise invent plausible professional copy for the business type. Contact details: use only what the user gave, or clearly generic placeholders like +1 555 012 3456.',
         '- MARKETPLACE RULES: original designs only. NEVER use real brand names, logos or trademarks (the iconRow icon names are generic symbols, not logos). No watermarks. Never promise sales or approval anywhere in the copy.',
         '- photoSlot: include ONLY when the design needs a person/product photo; shape is rect, rounded or circle; otherwise use null.',
-        '- photoQuery: when photoSlot is present, give a short free-stock-photo search phrase (3-7 words) describing the photo subject, e.g. "smiling businessman with laptop" or "gourmet burger on dark background"; otherwise null.',
+        '- photoQuery: when photoSlot is present, write a COMMERCIAL stock-photo search phrase (4-9 words) the way a photo buyer searches: subject + setting + the word "photography". Per module: food/restaurant -> "gourmet burger advertising photography dark background"; beauty/cosmetics/luxury -> "luxury perfume bottle product photography"; business/agency -> "smiling businessman laptop office photography"; fitness -> "athlete workout gym photography dark"; real estate -> "modern house exterior architecture photography"; tech -> "smartphone gadget product photography studio"; travel -> "tropical beach destination photography aerial". Otherwise null.',
         '- iconRow: include only when social/contact icons fit; icons only from [facebook, instagram, x, linkedin, phone, web, mail]; otherwise null.',
         '- background: {"type":"solid","color":"#hex"}, {"type":"gradient","angle":0-360,"stops":[2-3 hex]} or {"type":"radial","stops":[2-4 hex]} - radial gives a centre-glow backdrop, best for promo, tech, luxury and food designs on dark colours.',
         '- archetype: name the composition you are building, one of "Hero Center" (focal centre, headline above), "Split Left" (photo left, text right), "Split Right" (photo right, text left), "Diagonal Promo" (angled polygon shapes, energetic), "Editorial Card" (content grouped inside one large card shape) - and compose the coordinates to match it.',
         '- glowSpots: up to 3 soft light spots [{"x":..,"y":..,"r":..(radius px),"color":"#hex","opacity":0.08-0.4}] placed behind the focal zone - use on dark promo/tech/luxury/food designs; omit on light document designs (resume, certificate, business card, ID card).',
-        '- grain: 0.015-0.03 adds a subtle film-grain texture layer for premium photo-led designs (food, luxury, promo, travel, fashion); otherwise omit it.',
+        '- grain: 0.01-0.02 adds a subtle film-grain texture UNDER the photo (background texture only) for premium photo-led designs (food, luxury, promo, travel, fashion); otherwise omit it.',
         '- shapes may set "shadow":true on cards, price badges and CTA pills (a soft drop shadow is rendered under them), "borderW":1-3 with "borderColor" for a thin outline, and "glow":true on ONE accent shape in tech/promo designs.',
         '- texts may set "letterSpacing" (px: 2-8 for kicker/headline in premium designs, 0 elsewhere) and "lineHeight" (headline 0.95-1.15, body/list 1.3-1.6). Keep lines short: headline at most ~24 characters per line, kicker ~32, badge ~14, cta ~18, body/list lines ~64.',
         '- shapes: type rect (radius = corner radius, use large radius for pills), ellipse, or polygon with "points":[[x,y],...] absolute pixels. Shapes sit BEHIND text; a badge text needs a badge shape under it; a cta text needs a pill shape under it.',
@@ -30039,6 +30256,10 @@ module.exports = ZStream;
         typoGroup.children.push(textChild);
       }
       const children = [agLayerFor(byId.background, W, H)];
+      // v4.3: grain is a BACKGROUND texture — it sits directly above the
+      // background layer and BELOW shapes, photo and text. In v4.2 it was
+      // the topmost layer and dusted over the photo itself.
+      if (spec.grain > 0) children.push({ name: 'Texture — Grain', canvas: renderGrainCanvas(W, H, spec.grain), blendMode: 'overlay', opacity: 1, hidden: false });
       if (spec.shapes.length) {
         children.push({
           name: 'Shapes', opened: true, blendMode: 'normal',
@@ -30066,7 +30287,6 @@ module.exports = ZStream;
       }
       children.push(typoGroup);
       children.push(agLayerFor(byId.lights, W, H));
-      if (spec.grain > 0) children.push({ name: 'Texture — Grain', canvas: renderGrainCanvas(W, H, spec.grain), blendMode: 'overlay', opacity: 1, hidden: false });
       const imageResources = { resolutionInfo: { horizontalResolution: state.dpi, horizontalResolutionUnit: 'PPI', widthUnit: 'Inches', verticalResolution: state.dpi, verticalResolutionUnit: 'PPI', heightUnit: 'Inches' } };
       if (state.promptMeta && (state.promptMeta.title || state.promptMeta.keywords)) {
         try { imageResources.xmpMetadata = buildXmpPacket(state.promptMeta); } catch (e) { /* metadata is best-effort */ }
@@ -30182,6 +30402,22 @@ module.exports = ZStream;
           checks.push({ label: 'Text readable (contrast)', pass: false, detail: 'visual analysis error: ' + e.message });
         }
       }
+      // v4.3 edge containment: a design with any element clipped at the
+      // canvas edge (or inside the safe margin) fails and regenerates.
+      if (spec) {
+        try {
+          const ec = analyzeContainment(spec);
+          const ecRepairs = (spec.edgeRepairs || []).length;
+          checks.push({
+            label: 'All elements inside the canvas', pass: ec.pass,
+            detail: ec.pass
+              ? '0 clipped elements (safe margin ' + ec.margin + 'px' + (ecRepairs ? ', ' + ecRepairs + ' edge auto-repair(s)' : '') + ')'
+              : ec.violations + ' element(s) cross the canvas edge/margin: ' + ec.details.slice(0, 3).join('; ')
+          });
+        } catch (e) {
+          checks.push({ label: 'All elements inside the canvas', pass: false, detail: 'containment analysis error: ' + e.message });
+        }
+      }
       return { pass: checks.every(c => c.pass), checks };
     }
 
@@ -30241,16 +30477,24 @@ module.exports = ZStream;
        placeholder stays and the reason is shown — a photo is never faked. */
     const FREE_PHOTO_TEXTURE_MIN = 2.0; // tuned against measured placeholder vs photo PSDs (see REPORT-V42)
     const FREE_PHOTO_CATEGORY_QUERIES = {
-      food: 'gourmet food photography plated dish', restaurant: 'restaurant food dish photography',
-      business: 'business people modern office', corporate: 'business team meeting office',
-      product: 'product photography studio background', beauty: 'beauty skincare cosmetics product',
-      fitness: 'fitness athlete workout gym', gym: 'fitness athlete workout gym',
-      travel: 'travel destination landscape', realestate: 'modern house exterior architecture',
-      fashion: 'fashion model editorial', tech: 'technology workspace gadgets',
-      wedding: 'wedding couple celebration', medical: 'doctor healthcare clinic',
-      education: 'students classroom learning', music: 'music concert stage lights',
-      event: 'celebration party event', sports: 'sports athlete action',
-      automotive: 'car automobile road', gaming: 'video game esports neon'
+      social: 'professional lifestyle photography', productad: 'product advertising photography studio',
+      packaging: 'product packaging photography studio', business: 'business people modern office photography',
+      food: 'gourmet food advertising photography', event: 'celebration event photography stage',
+      branding: 'brand identity design photography', website: 'technology workspace photography',
+      magazine: 'editorial portrait photography', bookcover: 'cinematic portrait photography',
+      realestateflyer: 'modern house exterior architecture photography', travelflyer: 'travel destination landscape photography',
+      medicalflyer: 'doctor healthcare clinic photography', educationposter: 'students classroom learning photography',
+      fitnessposter: 'fitness athlete workout gym photography', gamingposter: 'video game esports neon photography',
+      techad: 'technology gadgets product photography', luxurypromo: 'luxury product photography gold',
+      weddingalbum: 'wedding couple celebration photography', brochure: 'business people office photography',
+      photocollage: 'family lifestyle photography', photomanip: 'cinematic dramatic photography',
+      productpresentation: 'product showcase photography studio', socialad: 'product advertising photography lifestyle',
+      fashionlookbook: 'fashion model editorial photography', architecture: 'modern building architecture photography',
+      automotivead: 'car automobile road photography', beautyad: 'luxury skincare cosmetics product photography',
+      productscene: 'product photography studio scene', crypto: 'finance technology photography',
+      restaurantbranding: 'restaurant food photography interior', catalog: 'product photography studio background',
+      presentation: 'business presentation meeting photography', invitation: 'celebration flowers photography',
+      background: 'abstract texture photography'
     };
     const FREE_PHOTO_STOPWORDS = new Set(['design', 'poster', 'template', 'with', 'background', 'photo', 'image', 'create', 'make', 'style', 'modern', 'premium', 'layout', 'text', 'headline', 'list', 'contact', 'phone', 'color', 'colors', 'colour', 'colours', 'that', 'this', 'from', 'your', 'have', 'will', 'bold', 'clean', 'simple', 'elegant', 'professional', 'commercial', 'high', 'quality']);
     function freePhotoCreditLine(fp) {
@@ -30289,13 +30533,14 @@ module.exports = ZStream;
     async function searchOpenversePhotos(query) {
       const url = 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(query) +
         '&page_size=12&license=by,by-sa,cc0,pdm' +
-        '&fields=id,title,url,thumbnail,license,license_url,creator,foreign_landing_url,width,height';
+        '&fields=id,title,description,url,thumbnail,license,license_url,creator,foreign_landing_url,width,height';
       const resp = await fetchWithTimeout(url, {}, 20000);
       if (!resp.ok) throw new Error('Openverse search HTTP ' + resp.status);
       const data = await resp.json();
       return (data.results || []).filter(r => r && (r.url || r.thumbnail)).map(r => ({
         source: 'Openverse',
         title: String(r.title || 'Untitled photo').slice(0, 120),
+        desc: String(r.description || '').slice(0, 300),
         creator: String(r.creator || 'unknown creator').slice(0, 80),
         license: String(r.license || '').toLowerCase(),
         licenseLabel: r.license ? ('CC ' + String(r.license).toUpperCase() + (r.license_version ? ' ' + r.license_version : '')) : 'Free licence',
@@ -30338,12 +30583,35 @@ module.exports = ZStream;
       }
       return out;
     }
-    function rankPhotoCandidates(cands, aspect) {
+    const FREE_PHOTO_MIN_LONG_EDGE = 1200; // v4.3 quality gate: below this a photo looks soft at print sizes
+    function photoQueryTokens(q) {
+      return String(q || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !FREE_PHOTO_STOPWORDS.has(w));
+    }
+    function gatePhotoCandidates(cands, aspect) {
+      // v4.3 candidate gate: reject photos verifiably too small for the slot
+      // or with an extreme aspect mismatch. Unknown dimensions (some sources
+      // omit them) are not rejected here — ranked low and re-checked after
+      // load in the placement loop.
+      return cands.filter(c => {
+        if (c.w && c.h) {
+          if (Math.max(c.w, c.h) < FREE_PHOTO_MIN_LONG_EDGE) return false;
+          const a = c.w / c.h;
+          if (Math.abs(Math.log(Math.max(0.05, a / aspect))) > Math.log(2.0)) return false;
+        }
+        return true;
+      });
+    }
+    function rankPhotoCandidates(cands, aspect, query) {
+      const toks = photoQueryTokens(query);
       return cands.map(c => {
         const a = c.w && c.h ? c.w / c.h : aspect;
         const aspectScore = 1 / (1 + Math.abs(Math.log(Math.max(0.05, a / aspect))));
-        const sizeScore = Math.min(1, (c.w || 600) / 1200);
-        return { c, score: aspectScore * 2 + sizeScore };
+        const sizeScore = Math.min(1, (Math.max(c.w || 0, c.h || 0) || 600) / 1600);
+        const hay = (c.title + ' ' + (c.desc || '')).toLowerCase();
+        let hits = 0;
+        for (const t of toks) if (hay.includes(t)) hits++;
+        const kwScore = toks.length ? hits / toks.length : 0;
+        return { c, score: aspectScore * 3 + sizeScore + kwScore * 1.0 };
       }).sort((x, y) => y.score - x.score).map(x => x.c);
     }
     function imageFromBlob(blob) {
@@ -30413,8 +30681,8 @@ module.exports = ZStream;
       }
       throw lastErr || new Error('photo bytes could not be loaded');
     }
-    async function placeFreePhoto(cand) {
-      const img = await loadPhotoCandidateImage(cand);
+    async function placeFreePhoto(cand, preImg) {
+      const img = preImg || await loadPhotoCandidateImage(cand);
       state.photoImage = img;
       state.photoOrigin = 'free';
       state.freePhoto = {
@@ -30465,6 +30733,20 @@ module.exports = ZStream;
         const variants = [query];
         const simp = simplifyPhotoQuery(query);
         if (simp && simp !== query) variants.push(simp);
+        // v4.3 retry ladder: Openverse matches long commercial phrases
+        // literally and can return ZERO results for them (seen live:
+        // "gourmet burger advertising photography dark background"). Relax
+        // progressively — drop the style words, then shorten — keeping the
+        // subject words, so a commercial query still finds a real photo.
+        const qWords = query.split(/\s+/).filter(Boolean);
+        const coreWords = qWords.filter(w => !/^(photography|advertising|product|professional|studio|elegant|luxury|premium)$/i.test(w));
+        const ladder = [];
+        if (coreWords.length >= 2 && coreWords.join(' ') !== query) ladder.push(coreWords.join(' '));
+        if (coreWords.length > 3) ladder.push(coreWords.slice(0, 3).join(' '));
+        if (coreWords.length > 2) ladder.push(coreWords.slice(0, 2).join(' '));
+        for (const lv of ladder) if (!variants.includes(lv)) variants.push(lv);
+        state.freePhotoAttempts = variants.slice();
+        state.freePhotoQueryUsed = '';
         for (const q of variants) {
           try { cands = cands.concat(await searchOpenversePhotos(q)); }
           catch (e) { if (!searchErr) searchErr = 'Openverse: ' + (e.message || String(e)); }
@@ -30474,17 +30756,37 @@ module.exports = ZStream;
           }
           const seenQ = new Set();
           cands = cands.filter(c => { const k = c.imgUrl || c.thumbUrl; if (!k || seenQ.has(k)) return false; seenQ.add(k); return true; });
+          if (cands.length && !state.freePhotoQueryUsed) state.freePhotoQueryUsed = q;
           if (cands.length >= 3) break;
         }
-        state.freePhotoCandidates = rankPhotoCandidates(cands, currentPhotoSlotAspect());
+        const gatedPool = gatePhotoCandidates(cands, currentPhotoSlotAspect());
+        state.freePhotoGate = { found: cands.length, passed: gatedPool.length };
+        // Placement order: gate-passing candidates first (ranked), then the
+        // rest of the pool — a gate-passing photo whose file will not load
+        // (hotlink/CORS) must not starve the slot when 8 more photos exist.
+        const aspectNow = currentPhotoSlotAspect();
+        const rankedGated = rankPhotoCandidates(gatedPool, aspectNow, query);
+        const rankedRest = rankPhotoCandidates(cands.filter(c => !gatedPool.includes(c)), aspectNow, query);
+        state.freePhotoCandidates = rankedGated.length ? rankedGated : rankedRest;
+        state.freePhotoPlacementPool = rankedGated.concat(rankedRest);
         if (!state.freePhotoCandidates.length) {
           state.freePhotoStatus = 'No free photo found for "' + query + '"' + (searchErr ? ' (' + searchErr + ')' : '') + ' — the photo slot stays empty for Upload Image.';
           return false;
         }
         let placed = false, loadErr = '';
-        for (const cand of state.freePhotoCandidates.slice(0, 8)) {
-          try { await placeFreePhoto(cand); placed = true; break; }
-          catch (e) { loadErr = e.message || String(e); }
+        const pool = (state.freePhotoPlacementPool || state.freePhotoCandidates).slice(0, 12);
+        for (let ci = 0; ci < pool.length; ci++) {
+          const cand = pool[ci];
+          try {
+            const img = await loadPhotoCandidateImage(cand);
+            const longEdge = Math.max(cand.loadedW || 0, cand.loadedH || 0);
+            if (longEdge && longEdge < FREE_PHOTO_MIN_LONG_EDGE && ci < pool.length - 1) {
+              loadErr = 'skipped a ' + longEdge + 'px photo (below the ' + FREE_PHOTO_MIN_LONG_EDGE + 'px quality gate)';
+              continue;
+            }
+            await placeFreePhoto(cand, img);
+            placed = true; break;
+          } catch (e) { loadErr = e.message || String(e); }
         }
         if (!placed) {
           state.freePhotoStatus = 'Free photos were found but none could be loaded (' + loadErr + ') — the photo slot stays empty for Upload Image.';
@@ -30878,7 +31180,7 @@ module.exports = ZStream;
         title: state.promptMeta.title, description: state.promptMeta.description,
         keywords: state.promptMeta.keywords, category: state.promptMeta.category,
         canvas: state.width + 'x' + state.height, dpi: state.dpi, format: 'Layered PSD (RGB)',
-        source: 'PSD Studio Pro v4.2 — prompt-created layout',
+        source: 'PSD Studio Pro v4.3 — prompt-created layout',
         photoCredit: state.freePhoto ? freePhotoCreditLine(state.freePhoto) : null,
         photo: state.freePhoto ? { title: state.freePhoto.title, creator: state.freePhoto.creator, license: state.freePhoto.licenseLabel || state.freePhoto.license, licenseUrl: state.freePhoto.licenseUrl, sourcePage: state.freePhoto.pageUrl, source: state.freePhoto.source, deliveredVia: state.freePhoto.deliveredVia } : null,
         note: 'Original AI-generated design. No brand logos, no watermarks, no third-party assets. Stock acceptance is never guaranteed.'
