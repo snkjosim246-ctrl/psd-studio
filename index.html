@@ -1124,7 +1124,7 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>About</h3>
-        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.3 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit · v4.3 edge containment (nothing clipped at the canvas edge), grain under the photo, commercial photo gate + full-bleed photo zones) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
+        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.4 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit · v4.3 edge containment (nothing clipped at the canvas edge), grain under the photo, commercial photo gate + full-bleed photo zones) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
         <button type="button" id="settingsAboutBtn" class="btn-secondary btn-sm">About PSD Export</button>
       </section>
 
@@ -31257,7 +31257,7 @@ module.exports = ZStream;
     });
     renderPromptMetaDesk();
     renderPhotoCredit();
-    switchView('oneprompt');
+    switchView('create'); // v4.4: the canvas (Create) is the opening screen; One-Prompt stays as its tab
 
     function escapeHtml(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
