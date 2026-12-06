@@ -574,6 +574,15 @@
     .op-note { text-align: center; font-size: 12px; color: var(--muted, #94a3b8); line-height: 1.55; margin: 6px 0; }
     .op-downloads { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
     .op-downloads button { flex: 1 1 180px; }
+    .photo-strip { margin: 10px auto 2px; max-width: 560px; text-align: center; }
+    .photo-strip-label { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--muted, #94a3b8); margin-bottom: 6px; }
+    .photo-strip-row { display: flex; gap: 8px; justify-content: center; }
+    .photo-thumb { border: 2px solid rgba(255,255,255,.18); border-radius: 8px; padding: 0; background: #0d1117; cursor: pointer; overflow: hidden; line-height: 0; width: 96px; height: 72px; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-thumb.active { border-color: #e9b44c; }
+    .photo-thumb.busy { opacity: .45; pointer-events: none; }
+    .photo-strip-status { font-size: 12px; color: #fbbf24; line-height: 1.5; margin: 4px 0; }
+    .photo-strip-credit { font-size: 11px; color: var(--muted, #94a3b8); line-height: 1.5; margin-top: 6px; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -703,6 +712,7 @@
         <p class="op-design-line" id="opDesignLine"></p>
         <p class="op-qc" id="opQcLine"></p>
         <p class="op-note" id="opPhotoNote" style="display:none;"></p>
+        <div class="photo-strip" id="opPhotoStrip" style="display:none;"></div>
         <div class="op-downloads">
           <button type="button" id="opDownloadPsdBtn" class="btn-primary">Download PSD</button>
           <button type="button" id="opDownloadPreviewBtn" class="btn-secondary">Download Preview (PNG)</button>
@@ -783,6 +793,7 @@
           <input type="file" id="localFileInput" accept="image/png,image/jpeg,image/webp" style="display: none;" />
         </div>
         <div class="variation-row" id="variationRow"></div>
+        <div class="photo-strip" id="studioPhotoStrip" style="display:none;"></div>
 
         <div id="startupDiagnosticBanner" class="diagnostic-strip">
           <span>Running startup 8BPS binary verification...</span>
@@ -1055,6 +1066,10 @@ Market Research</textarea>
           <label class="field-label"><span>AI Metadata (prompt designs)</span><span class="hint">title · description · 45 keywords — embedded as XMP in the .PSD</span></label>
           <div id="deskMetaBox" class="panel-note">No AI metadata yet.</div>
         </div>
+        <div class="field-group">
+          <label class="field-label"><span>Photo Credit &amp; Licence</span></label>
+          <div id="deskPhotoCredit" class="panel-note">Designs can include a free-licensed sample photo (Openverse / Wikimedia Commons — commercial-use licences only). For resale templates, buyers replace it with their own photo — or check the photo's licence before selling with it.</div>
+        </div>
       </section>
 
       <section class="desk-card">
@@ -1109,7 +1124,7 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>About</h3>
-        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.1 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
+        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.2 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair · v4.2 free real photos auto-placed with licence credit) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
         <button type="button" id="settingsAboutBtn" class="btn-secondary btn-sm">About PSD Export</button>
       </section>
 
@@ -25820,6 +25835,7 @@ module.exports = ZStream;
       seed: 108,
       artworkImage: null,
       photoImage: null,
+      photoOrigin: '',
       kicker: 'WE ARE CREATIVE',
       servicesText: 'Strategy And Planning\nCorporate Finance\nBrand Solution\nMarketing Strategy\nMarket Research',
       phone: '+1 (555) 012-3456',
@@ -25850,6 +25866,10 @@ module.exports = ZStream;
       promptQc: null,
       promptPackBytes: null,
       promptPhotoNote: '',
+      freePhoto: null,
+      freePhotoCandidates: [],
+      freePhotoQuery: '',
+      freePhotoStatus: '',
       layers: [
         { id: 'lights',     name: 'Lights & Glow',            blendLabel: 'Screen', psdBlend: 'scrn', visible: true, opacity: 100 },
         { id: 'typography', name: 'Typography & Badge',       blendLabel: 'Normal', psdBlend: 'norm', visible: true, opacity: 100 },
@@ -26473,6 +26493,12 @@ module.exports = ZStream;
         previewCtx.drawImage(layerCvs, 0, 0);
         previewCtx.restore();
       }
+      if (state.mode === 'prompt' && state.promptSpec && state.promptSpec.grain > 0) {
+        previewCtx.save();
+        previewCtx.globalCompositeOperation = 'overlay';
+        previewCtx.drawImage(renderGrainCanvas(w, h, state.promptSpec.grain), 0, 0);
+        previewCtx.restore();
+      }
     }
 
     function renderLayersUI() {
@@ -26994,7 +27020,7 @@ module.exports = ZStream;
         await new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => {
-            if (isFamilyMode()) state.photoImage = img; else state.artworkImage = img;
+            if (isFamilyMode()) { state.photoImage = img; state.photoOrigin = 'ai'; state.freePhoto = null; renderPhotoCredit(); } else state.artworkImage = img;
             renderCompositePreview();
             setApiPillState('active', 'API: Active');
             setSourceBadge(`Live Gemini API (${generated.modelName})`, true);
@@ -27017,6 +27043,7 @@ module.exports = ZStream;
         setSourceBadge('Studio Composition (prompt-matched)', false);
         setStatus(`Gemini image generation failed (${err.message}). Showing the prompt-matched Studio composition instead — ${pickLabel}.`, 'warning');
       } finally {
+        if (isFamilyMode() && !state.photoImage) ensureFreePhoto();
         btn.disabled = false;
         btnText.textContent = 'Generate with AI (API)';
       }
@@ -27931,6 +27958,12 @@ module.exports = ZStream;
         x.drawImage(lc, 0, 0);
         x.restore();
       }
+      if (state.mode === 'prompt' && state.promptSpec && state.promptSpec.grain > 0) {
+        x.save();
+        x.globalCompositeOperation = 'overlay';
+        x.drawImage(renderGrainCanvas(width, height, state.promptSpec.grain), 0, 0);
+        x.restore();
+      }
       return c;
     }
 
@@ -28249,6 +28282,8 @@ module.exports = ZStream;
       if (dt) dt.textContent = `PSD-Studio-Pro \u2022 ${mode} \u2022 ${state.width}\u00D7${state.height}`;
       renderCompositePreview();
       refreshExportDesk();
+      renderPhotoStrips();
+      if (isFamilyMode(mode) && !state.photoImage) ensureFreePhoto();
     }
 
 
@@ -28333,9 +28368,13 @@ module.exports = ZStream;
         img.onload = () => {
           if (isFamilyMode() || (state.mode === 'prompt' && state.promptSpec && state.promptSpec.photoSlot)) {
             state.photoImage = img;
+            state.photoOrigin = 'upload';
+            state.freePhoto = null; renderPhotoCredit();
             renderCompositePreview();
             setSourceBadge(`Photo Layer (${file.name})`, false);
             setStatus(`Loaded "${file.name}" into the Photo - Replace Me layer.`, 'success');
+            renderPhotoStrips();
+            renderPhotoCredit();
           } else {
             state.artworkImage = img;
             renderCompositePreview();
@@ -28833,6 +28872,7 @@ module.exports = ZStream;
         layers: state.layers.map(l => ({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity == null ? 100 : l.opacity })),
         artwork: artworkToDataUrl(),
         photo: photoToDataUrl(),
+        freePhoto: state.freePhoto || null,
         kicker: state.kicker,
         servicesText: state.servicesText,
         phone: state.phone,
@@ -28879,6 +28919,7 @@ module.exports = ZStream;
       state.promptSpecIndex = rec.promptSpecIndex || 0;
       state.promptMeta = rec.promptMeta || null;
       state.promptCategory = rec.promptCategory || '';
+      state.freePhoto = rec.freePhoto || null;
       state.promptUndoSpec = null;
       if (Array.isArray(rec.layers) && rec.layers.length) {
         const byId = {};
@@ -28916,6 +28957,8 @@ module.exports = ZStream;
         selectTemplateMode(rec.mode || 'mockup');
         renderLayersUI();
         refreshExportDesk();
+        renderPhotoStrips();
+        renderPhotoCredit();
         switchView('create');
         setStatus(`Project "${name}" loaded.`, 'success');
       };
@@ -28934,7 +28977,7 @@ module.exports = ZStream;
       if (rec.photo) {
         pendingLoads++;
         const pimg = new Image();
-        pimg.onload = () => { state.photoImage = pimg; loadDone(); };
+        pimg.onload = () => { state.photoImage = pimg; state.photoOrigin = state.freePhoto ? 'free' : 'upload'; loadDone(); };
         pimg.onerror = () => { state.photoImage = null; loadDone(); };
         pimg.src = rec.photo;
       } else {
@@ -29009,7 +29052,7 @@ module.exports = ZStream;
        separate hand-built engine. Adding a module = adding an entry.
        ================================================================ */
     const PROMPT_MODULES = {
-      social:    { label: 'Social Media', sizes: ['post', 'story', 'thumb', 'fbad'], keywords: ['social media post', 'facebook post', 'instagram post', 'social post'], guidance: 'Bold single-message composition: one dominant headline, one focal zone (photo slot or one big shape), one short supporting line, and a small social/contact icon row at an edge. Square posts are centre-weighted or a left-photo / right-text split.' },
+      social:    { label: 'Social Media', sizes: ['post', 'portrait45', 'story', 'thumb', 'fbad'], keywords: ['social media post', 'facebook post', 'instagram post', 'social post'], guidance: 'Bold single-message composition: one dominant headline, one focal zone (photo slot or one big shape), one short supporting line, and a small social/contact icon row at an edge. Square posts are centre-weighted or a left-photo / right-text split.' },
       productad: { label: 'Product Advertisement', sizes: ['post', 'pad', 'wide'], keywords: ['product ad', 'product advertisement', 'advertisement design'], guidance: 'Product hero zone (photo slot) occupying 40-60% of the canvas, headline above or beside it, 2-4 short benefit lines as a list, an offer/price badge (ellipse or pill shape + badge text), and a CTA pill near the bottom.' },
       packaging: { label: 'Packaging & Mockup', sizes: ['post', 'studio43'], keywords: ['packaging mockup', 'box mockup', 'package presentation'], guidance: 'Clean presentation layout: one large central replaceable image layer zone for the package/product shot, logo text at the top, product-name headline, and a small feature list. The image zone is a replaceable layer, never a smart object.' },
       business:  { label: 'Business & Corporate', sizes: ['wide', 'post', 'flyer', 'card'], keywords: ['business agency', 'corporate', 'company profile', 'agency post'], guidance: 'Conservative grid: logo text in a top corner, headline left-aligned, a structured services list inside a card-shaped zone, and a contact bar with phone/website along the bottom. Restrained palette: deep navy or charcoal plus one accent colour.' },
@@ -29126,11 +29169,13 @@ module.exports = ZStream;
       const canvasIn = (raw.canvas && typeof raw.canvas === 'object') ? raw.canvas : {};
       const canvasDef = nearestPromptCanvas(clampNum(canvasIn.w, 100, 4000, 1080), clampNum(canvasIn.h, 100, 5000, 1080));
       const W = canvasDef.w, H = canvasDef.h;
-      const spec = { category: '', canvas: { id: canvasDef.id, w: W, h: H }, background: null, shapes: [], texts: [], photoSlot: null, iconRow: null };
+      const spec = { category: '', canvas: { id: canvasDef.id, w: W, h: H }, background: null, shapes: [], texts: [], photoSlot: null, iconRow: null, glowSpots: [], grain: 0, archetype: '' };
       spec.category = (typeof raw.category === 'string' && PROMPT_MODULES[raw.category]) ? raw.category : 'social';
       const bg = (raw.background && typeof raw.background === 'object') ? raw.background : {};
       if (bg.type === 'gradient' && Array.isArray(bg.stops) && bg.stops.length >= 2) {
         spec.background = { type: 'gradient', angle: clampNum(bg.angle, 0, 360, 135), stops: bg.stops.slice(0, 3).map((s, i) => normHex(s, i ? '#1d3557' : '#0b0f16')) };
+      } else if (bg.type === 'radial' && Array.isArray(bg.stops) && bg.stops.length >= 2) {
+        spec.background = { type: 'radial', stops: bg.stops.slice(0, 4).map((s, i) => normHex(s, i ? '#1d3557' : '#0b0f16')) };
       } else {
         spec.background = { type: 'solid', color: normHex(bg.color || bg.stops && bg.stops[0], '#10151d') };
       }
@@ -29150,6 +29195,10 @@ module.exports = ZStream;
           shape.x = clampNum(s.x, -shape.w * 0.5, W - 4, 0); shape.y = clampNum(s.y, -shape.h * 0.5, H - 4, 0);
           shape.radius = type === 'rect' ? clampNum(s.radius, 0, Math.min(shape.w, shape.h) / 2, 0) : 0;
         }
+        shape.shadow = s.shadow === true;
+        shape.glow = s.glow === true;
+        shape.borderW = clampNum(s.borderW, 0, 6, 0);
+        shape.borderColor = normHex(s.borderColor, '#ffffff');
         spec.shapes.push(shape);
       }
       const maxSize = Math.max(60, Math.round(Math.min(W, H) * 0.24));
@@ -29168,7 +29217,8 @@ module.exports = ZStream;
           weight: [400, 500, 700, 900].includes(Number(t.weight)) ? Number(t.weight) : (role === 'headline' || role === 'logo' ? 900 : 400),
           color: normHex(t.color, '#ffffff'),
           align: ['left', 'center', 'right'].includes(t.align) ? t.align : 'left',
-          lineHeight: role === 'list' ? 1.5 : (role === 'headline' ? 1.06 : 1.25)
+          lineHeight: clampNum(t.lineHeight, 0.95, 1.9, role === 'list' ? 1.5 : (role === 'headline' ? 1.06 : 1.25)),
+          letterSpacing: clampNum(t.letterSpacing, 0, 14, 0)
         });
       }
       if (raw.photoSlot && typeof raw.photoSlot === 'object') {
@@ -29179,6 +29229,9 @@ module.exports = ZStream;
             shape: ['rect', 'rounded', 'circle'].includes(raw.photoSlot.shape) ? raw.photoSlot.shape : 'rounded'
           };
         }
+      }
+      if (spec.photoSlot && typeof raw.photoQuery === 'string' && raw.photoQuery.trim()) {
+        spec.photoQuery = raw.photoQuery.trim().replace(/\s+/g, ' ').slice(0, 140);
       }
       if (raw.iconRow && typeof raw.iconRow === 'object' && Array.isArray(raw.iconRow.icons)) {
         const icons = raw.iconRow.icons.map(x => String(x).toLowerCase()).filter(x => PROMPT_ICON_GLYPH[x]).slice(0, 6);
@@ -29191,6 +29244,15 @@ module.exports = ZStream;
           };
         }
       }
+      if (typeof raw.archetype === 'string' && raw.archetype.trim()) spec.archetype = raw.archetype.trim().slice(0, 40);
+      if (Array.isArray(raw.glowSpots)) {
+        spec.glowSpots = raw.glowSpots.slice(0, 3).filter(g => g && typeof g === 'object').map(g => ({
+          x: clampNum(g.x, 0, W, W / 2), y: clampNum(g.y, 0, H, Math.round(H / 3)),
+          r: clampNum(g.r, 40, Math.max(W, H), Math.round(Math.max(W, H) * 0.35)),
+          color: normHex(g.color, '#3d5a80'), opacity: clampNum(g.opacity, 0.04, 0.5, 0.22)
+        }));
+      }
+      spec.grain = clampNum(raw.grain, 0, 0.03, 0);
       // Scale repair: if the model composed at the wrong scale (content clustered
       // in a fraction of a large canvas), scale the whole layout to fill the canvas.
       (function repairScale() {
@@ -29346,7 +29408,7 @@ module.exports = ZStream;
     }
     function vgBackgroundUnder(spec, box) {
       const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
-      const bgBase = spec.background.type === 'gradient' ? vgGradientColorAt(spec, cx, cy) : spec.background.color;
+      const bgBase = (spec.background.type === 'gradient' || spec.background.type === 'radial') ? vgGradientColorAt(spec, cx, cy) : spec.background.color;
       for (let i = spec.shapes.length - 1; i >= 0; i--) {
         const s = spec.shapes[i];
         if (cx < s.x || cx > s.x + s.w || cy < s.y || cy > s.y + s.h) continue;
@@ -29586,7 +29648,7 @@ module.exports = ZStream;
       const moduleTable = Object.entries(PROMPT_MODULES).map(([id, m]) => `- "${id}" (${m.label}) — canvases: ${m.sizes.map(s => { const c = promptCanvasById(s); return c.w + 'x' + c.h; }).join(', ')}. ${m.guidance}`).join('\n');
       return [
         'You are the layout engine of a professional PSD template generator. Design an ORIGINAL layout for the user request and return ONLY one JSON object (no markdown fences, no commentary) in EXACTLY this schema:',
-        '{"category":"social","canvas":{"w":1080,"h":1080},"background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center"}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"}}',
+        '{"category":"social","canvas":{"w":1080,"h":1080},"background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24,"shadow":true}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center","letterSpacing":3,"lineHeight":1.05}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"photoQuery":"smiling businessman with a laptop","iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"},"archetype":"Split Left","glowSpots":[{"x":880,"y":180,"r":430,"color":"#2b4a73","opacity":0.25}],"grain":0.02}',
         'RULES:',
         '- category: pick the single best module id from the MODULES list below.',
         '- canvas: w,h MUST be one of: ' + sizeList + '. Match the module and the request (a business card is small landscape; a CV is A4 portrait; a hero banner is wide).',
@@ -29596,8 +29658,14 @@ module.exports = ZStream;
         '- Use the user\'s own words VERBATIM where they give text (names, headlines, phone numbers, email, prices). Otherwise invent plausible professional copy for the business type. Contact details: use only what the user gave, or clearly generic placeholders like +1 555 012 3456.',
         '- MARKETPLACE RULES: original designs only. NEVER use real brand names, logos or trademarks (the iconRow icon names are generic symbols, not logos). No watermarks. Never promise sales or approval anywhere in the copy.',
         '- photoSlot: include ONLY when the design needs a person/product photo; shape is rect, rounded or circle; otherwise use null.',
+        '- photoQuery: when photoSlot is present, give a short free-stock-photo search phrase (3-7 words) describing the photo subject, e.g. "smiling businessman with laptop" or "gourmet burger on dark background"; otherwise null.',
         '- iconRow: include only when social/contact icons fit; icons only from [facebook, instagram, x, linkedin, phone, web, mail]; otherwise null.',
-        '- background: {"type":"solid","color":"#hex"} or {"type":"gradient","angle":0-360,"stops":["#hex","#hex"]}.',
+        '- background: {"type":"solid","color":"#hex"}, {"type":"gradient","angle":0-360,"stops":[2-3 hex]} or {"type":"radial","stops":[2-4 hex]} - radial gives a centre-glow backdrop, best for promo, tech, luxury and food designs on dark colours.',
+        '- archetype: name the composition you are building, one of "Hero Center" (focal centre, headline above), "Split Left" (photo left, text right), "Split Right" (photo right, text left), "Diagonal Promo" (angled polygon shapes, energetic), "Editorial Card" (content grouped inside one large card shape) - and compose the coordinates to match it.',
+        '- glowSpots: up to 3 soft light spots [{"x":..,"y":..,"r":..(radius px),"color":"#hex","opacity":0.08-0.4}] placed behind the focal zone - use on dark promo/tech/luxury/food designs; omit on light document designs (resume, certificate, business card, ID card).',
+        '- grain: 0.015-0.03 adds a subtle film-grain texture layer for premium photo-led designs (food, luxury, promo, travel, fashion); otherwise omit it.',
+        '- shapes may set "shadow":true on cards, price badges and CTA pills (a soft drop shadow is rendered under them), "borderW":1-3 with "borderColor" for a thin outline, and "glow":true on ONE accent shape in tech/promo designs.',
+        '- texts may set "letterSpacing" (px: 2-8 for kicker/headline in premium designs, 0 elsewhere) and "lineHeight" (headline 0.95-1.15, body/list 1.3-1.6). Keep lines short: headline at most ~24 characters per line, kicker ~32, badge ~14, cta ~18, body/list lines ~64.',
         '- shapes: type rect (radius = corner radius, use large radius for pills), ellipse, or polygon with "points":[[x,y],...] absolute pixels. Shapes sit BEHIND text; a badge text needs a badge shape under it; a cta text needs a pill shape under it.',
         '- Typography hierarchy: the headline is clearly the largest text; contact/small print the smallest. Every text must contrast with what is behind it.',
         '- Compose AT the scale of the canvas you chose: spread elements across the full width and height. On a 2480x3508 print canvas a headline is 220-340px and body text 55-85px; on a 1050x600 business card the headline is 44-64px and body 20-28px. Never cluster everything in the top-left corner of a big canvas.',
@@ -29677,6 +29745,7 @@ module.exports = ZStream;
           const text = await callGeminiTextModel(ask);
           const spec = validateLayoutSpec(parseLayoutJson(text));
           spec.canvas = { id: currentSpec.canvas.id, w: currentSpec.canvas.w, h: currentSpec.canvas.h };
+          if (!spec.photoQuery && currentSpec.photoQuery) spec.photoQuery = currentSpec.photoQuery;
           spec.createdFrom = currentSpec.createdFrom || '';
           return spec;
         } catch (e) { lastErr = e; }
@@ -29686,6 +29755,11 @@ module.exports = ZStream;
 
     /* ---------- rendering the spec into the layer system ---------- */
     function promptBgGradient(ctx, W, H, bg) {
+      if (bg.type === 'radial') {
+        const g = ctx.createRadialGradient(W / 2, H * 0.38, 10, W / 2, H * 0.38, Math.max(W, H) * 0.78);
+        bg.stops.forEach((s, i) => g.addColorStop(bg.stops.length === 1 ? 0 : i / (bg.stops.length - 1), s));
+        return g;
+      }
       if (bg.type === 'gradient') {
         const rad = (bg.angle || 135) * Math.PI / 180;
         const cx = W / 2, cy = H / 2;
@@ -29695,6 +29769,14 @@ module.exports = ZStream;
         return g;
       }
       return bg.color;
+    }
+    const FX_GLOW_CATEGORIES = ['techad', 'gamingposter', 'crypto', 'abstract3d', 'luxurypromo', 'socialad', 'productad'];
+    function promptShapeShadow(s) {
+      if (s.glow) return false;
+      if (!(s.opacity == null || s.opacity >= 0.85)) return false;
+      const W = state.width || 1080, H = state.height || 1080;
+      if (s.w * s.h > W * H * 0.45) return false;
+      return s.shadow === true || s.radius > 0 || s.type === 'ellipse';
     }
     function drawPromptShape(ctx, s) {
       ctx.save();
@@ -29712,7 +29794,22 @@ module.exports = ZStream;
       } else {
         ctx.rect(s.x, s.y, s.w, s.h);
       }
+      if (promptShapeShadow(s)) {
+        ctx.shadowColor = 'rgba(0,0,0,0.40)';
+        ctx.shadowBlur = Math.max(8, Math.min(s.w, s.h) * 0.10);
+        ctx.shadowOffsetY = Math.max(4, Math.round(s.h * 0.03));
+      } else if (s.glow) {
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = Math.max(18, Math.min(s.w, s.h) * 0.35);
+        ctx.shadowOffsetY = 0;
+      }
       ctx.fill();
+      if (s.borderW > 0) {
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = s.borderColor || '#ffffff';
+        ctx.lineWidth = s.borderW;
+        ctx.stroke();
+      }
       ctx.restore();
     }
     function drawPromptBackground(ctx, W, H) {
@@ -29745,6 +29842,14 @@ module.exports = ZStream;
       const spec = state.promptSpec;
       if (!spec || !spec.photoSlot) return;
       const slot = spec.photoSlot;
+      ctx.save();
+      promptPhotoPath(ctx, slot);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = Math.max(12, Math.min(slot.w, slot.h) * 0.07);
+      ctx.shadowOffsetY = Math.max(6, Math.round(slot.h * 0.02));
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fill();
+      ctx.restore();
       ctx.save();
       promptPhotoPath(ctx, slot);
       ctx.clip();
@@ -29787,7 +29892,9 @@ module.exports = ZStream;
           text: t.lines.join('\r'),
           lines: t.lines.slice(),
           size: t.size,
-          fontName: t.weight >= 700 ? 'Arial-Black' : 'ArialMT',
+          role: t.role,
+          tracking: t.letterSpacing || 0,
+          fontName: (t.role === 'headline' || t.role === 'kicker' || t.role === 'badge' || t.weight >= 700) ? 'Arial-Black' : 'ArialMT',
           colorHex: t.color,
           align: t.align === 'center' ? 'center' : (t.align === 'right' ? 'right' : 'left'),
           x: t.x, y: t.y, lh: t.lineHeight || 1.25,
@@ -29803,9 +29910,17 @@ module.exports = ZStream;
         ctx.fillStyle = p.colorHex;
         ctx.textAlign = p.align;
         ctx.textBaseline = 'middle';
+        try { ctx.letterSpacing = (p.tracking ? p.tracking : 0) + 'px'; } catch (e) { /* canvas letterSpacing unsupported */ }
+        if (p.role === 'headline' || p.role === 'badge' || p.role === 'cta') {
+          ctx.shadowColor = 'rgba(0,0,0,0.33)';
+          ctx.shadowBlur = Math.max(4, p.size * 0.16);
+          ctx.shadowOffsetY = Math.max(2, Math.round(p.size * 0.045));
+        }
         p.lines.forEach((line, i) => {
           ctx.fillText(line, p.x, p.y + i * p.size * p.lh);
         });
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        try { ctx.letterSpacing = '0px'; } catch (e) { /* noop */ }
       }
     }
     function drawPromptIcons(ctx, W, H) {
@@ -29818,12 +29933,39 @@ module.exports = ZStream;
         drawIconGlyph(ctx, glyph, row.x + i * row.size * 1.55, row.y, row.size / 2, row.badge, row.color);
       });
     }
+    function drawPromptLights(ctx, W, H) {
+      const spec = state.promptSpec;
+      const spots = (spec && spec.glowSpots) || [];
+      if (!spots.length) { drawFamilyLights(ctx, W, H); return; }
+      for (const gs of spots) {
+        const rgb = hexToRgb(gs.color);
+        const gr = ctx.createRadialGradient(gs.x, gs.y, 4, gs.x, gs.y, gs.r);
+        gr.addColorStop(0, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + gs.opacity + ')');
+        gr.addColorStop(1, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0)');
+        ctx.fillStyle = gr;
+        ctx.fillRect(gs.x - gs.r, gs.y - gs.r, gs.r * 2, gs.r * 2);
+      }
+    }
+    function renderGrainCanvas(W, H, strength) {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(W, H); const d = img.data;
+      const amp = Math.max(6, Math.round(90 * (strength / 0.03)));
+      let seed = 123456789;
+      for (let i = 0; i < d.length; i += 4) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        const v = 128 + ((seed % (amp * 2 + 1)) - amp);
+        d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    }
     function drawPromptLayer(ctx, layerId, W, H) {
       if (layerId === 'background') drawPromptBackground(ctx, W, H);
       else if (layerId === 'structure') drawPromptShapes(ctx, W, H);
       else if (layerId === 'artwork') drawPromptPhoto(ctx, W, H);
       else if (layerId === 'typography') { drawPromptTextPart(ctx, 'all', W, H); drawPromptIcons(ctx, W, H); }
-      else if (layerId === 'lights') drawFamilyLights(ctx, W, H);
+      else if (layerId === 'lights') drawPromptLights(ctx, W, H);
     }
     function renderPromptShapeCanvas(idx, W, H) {
       const c = document.createElement('canvas');
@@ -29853,6 +29995,17 @@ module.exports = ZStream;
     }
 
     /* ---------- PSD export for prompt designs ---------- */
+    function fxPx(v) { return { value: Math.max(1, Math.round(v)), units: 'Pixels' }; }
+    function promptTextEffects(p, spec) {
+      const fx = {};
+      if (p.role === 'headline' || p.role === 'badge' || p.role === 'cta') {
+        fx.dropShadow = [{ enabled: true, blendMode: 'multiply', color: { r: 0, g: 0, b: 0 }, opacity: p.role === 'headline' ? 0.38 : 0.32, angle: 120, useGlobalLight: false, distance: fxPx(p.size * 0.06), spread: 0, size: fxPx(p.size * 0.14) }];
+      }
+      if (p.role === 'headline' && spec && FX_GLOW_CATEGORIES.includes(spec.category)) {
+        fx.outerGlow = { enabled: true, blendMode: 'screen', color: hexToRgb(p.colorHex), opacity: 0.5, technique: 'softer', spread: 0, size: fxPx(p.size * 0.3) };
+      }
+      return Object.keys(fx).length ? fx : undefined;
+    }
     function xmlEscape(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -29867,7 +30020,7 @@ module.exports = ZStream;
       state.layers.forEach(l => { byId[l.id] = l; });
       const typoGroup = { name: 'Typography', opened: true, blendMode: 'normal', opacity: (byId.typography.opacity == null ? 100 : byId.typography.opacity) / 100, hidden: !byId.typography.visible, children: [] };
       for (const p of promptTextParts(W, H)) {
-        typoGroup.children.push({
+        const textChild = {
           name: p.name,
           canvas: renderPromptPartCanvas(p.id, W, H),
           blendMode: 'normal', opacity: 1, hidden: false,
@@ -29879,7 +30032,11 @@ module.exports = ZStream;
             paragraphStyle: { justification: p.align },
             transform: [1, 0, 0, 1, p.x, p.anchorY]
           }
-        });
+        };
+        if (p.tracking > 0) textChild.text.style = { tracking: Math.round(p.tracking * 1000 / Math.max(10, p.size)) };
+        const pfx = promptTextEffects(p, spec);
+        if (pfx) textChild.effects = pfx;
+        typoGroup.children.push(textChild);
       }
       const children = [agLayerFor(byId.background, W, H)];
       if (spec.shapes.length) {
@@ -29909,6 +30066,7 @@ module.exports = ZStream;
       }
       children.push(typoGroup);
       children.push(agLayerFor(byId.lights, W, H));
+      if (spec.grain > 0) children.push({ name: 'Texture — Grain', canvas: renderGrainCanvas(W, H, spec.grain), blendMode: 'overlay', opacity: 1, hidden: false });
       const imageResources = { resolutionInfo: { horizontalResolution: state.dpi, horizontalResolutionUnit: 'PPI', widthUnit: 'Inches', verticalResolution: state.dpi, verticalResolutionUnit: 'PPI', heightUnit: 'Inches' } };
       if (state.promptMeta && (state.promptMeta.title || state.promptMeta.keywords)) {
         try { imageResources.xmpMetadata = buildXmpPacket(state.promptMeta); } catch (e) { /* metadata is best-effort */ }
@@ -29947,6 +30105,40 @@ module.exports = ZStream;
       if (spec && spec.photoSlot) {
         const photoLayer = leaves.find(l => l.name === PROMPT_LAYER_NAMES.artwork);
         checks.push({ label: 'Photo is its own replaceable image layer', pass: !!photoLayer, detail: photoLayer ? photoLayer.name : 'photo layer not found' });
+      }
+      if (spec && spec.photoSlot && state.freePhoto) {
+        let texPass = false, texDetail = 'photo layer pixels unavailable in read-back';
+        try {
+          const full = window.agPsd.readPsd(bytes, { skipThumbnail: true });
+          const fleaves = qcWalkLayers(full, []);
+          const fl = fleaves.find(l => l.name === PROMPT_LAYER_NAMES.artwork);
+          if (fl && fl.canvas) {
+            const slot = spec.photoSlot;
+            const sw = 48, sh = 48;
+            const tc = document.createElement('canvas'); tc.width = sw; tc.height = sh;
+            const tctx = tc.getContext('2d');
+            tctx.drawImage(fl.canvas, slot.x, slot.y, slot.w, slot.h, 0, 0, sw, sh);
+            const data = tctx.getImageData(0, 0, sw, sh).data;
+            let diffSum = 0, diffN = 0, alphaSum = 0;
+            for (let yy = 0; yy < sh; yy++) {
+              for (let xx = 0; xx < sw; xx++) {
+                const ii = (yy * sw + xx) * 4;
+                alphaSum += data[ii + 3];
+                if (xx > 0) {
+                  const jj = ii - 4;
+                  const lum = (data[ii] + data[ii + 1] + data[ii + 2]) / 3;
+                  const lumL = (data[jj] + data[jj + 1] + data[jj + 2]) / 3;
+                  diffSum += Math.abs(lum - lumL); diffN++;
+                }
+              }
+            }
+            const tex = diffN ? diffSum / diffN : 0;
+            const alphaMean = alphaSum / (sw * sh);
+            texPass = alphaMean > 200 && tex > FREE_PHOTO_TEXTURE_MIN;
+            texDetail = 'texture ' + tex.toFixed(2) + ' (min ' + FREE_PHOTO_TEXTURE_MIN + '), source ' + (state.freePhoto.width || '?') + '×' + (state.freePhoto.height || '?') + ' by ' + state.freePhoto.creator + ' (' + (state.freePhoto.licenseLabel || state.freePhoto.license) + ') via ' + state.freePhoto.source;
+          }
+        } catch (e) { texDetail = 'read-back error: ' + e.message; }
+        checks.push({ label: 'Photo layer holds a real photo (not the empty placeholder)', pass: texPass, detail: texDetail });
       }
       let compositeDetail = 'composite not present in read-back';
       let compositePass = false;
@@ -30001,7 +30193,8 @@ module.exports = ZStream;
       if (m) {
         box.innerHTML = '<strong>' + escapeHtml(m.title || '') + '</strong><br />' + escapeHtml(m.description || '') +
           '<br /><em>' + (m.keywords ? m.keywords.length : 0) + ' keywords:</em> ' + escapeHtml((m.keywords || []).slice(0, 14).join(', ')) + ((m.keywords || []).length > 14 ? '…' : '') +
-          '<br />Category: ' + escapeHtml(m.category || '—') + ' · Embedded as XMP in the .PSD and saved with the project.';
+          '<br />Category: ' + escapeHtml(m.category || '—') + ' · Embedded as XMP in the .PSD and saved with the project.' +
+          (state.freePhoto ? '<br />Photo credit: ' + escapeHtml(freePhotoCreditLine(state.freePhoto)) : '');
       } else if (state.promptMetaError) {
         box.textContent = 'AI metadata generation failed: ' + state.promptMetaError + ' The design itself is unaffected.';
       } else {
@@ -30037,6 +30230,331 @@ module.exports = ZStream;
       renderPromptMetaDesk();
     }
 
+    /* ---------- Free Photo engine (v4.2) ----------
+       Real photography from free sources — no paid key, no sign-up:
+       Openverse first (CC catalogue, anonymous API, commercial-use licences
+       only: by / by-sa / cc0 / pdm — NC and ND are filtered out), Wikimedia
+       Commons as fallback. Bytes are fetched as blobs wherever possible so
+       the canvas and the PSD are never tainted; every placed photo keeps
+       its credit (creator / licence / source) for the project record, the
+       Export desk and the metadata download. If every route fails, the
+       placeholder stays and the reason is shown — a photo is never faked. */
+    const FREE_PHOTO_TEXTURE_MIN = 2.0; // tuned against measured placeholder vs photo PSDs (see REPORT-V42)
+    const FREE_PHOTO_CATEGORY_QUERIES = {
+      food: 'gourmet food photography plated dish', restaurant: 'restaurant food dish photography',
+      business: 'business people modern office', corporate: 'business team meeting office',
+      product: 'product photography studio background', beauty: 'beauty skincare cosmetics product',
+      fitness: 'fitness athlete workout gym', gym: 'fitness athlete workout gym',
+      travel: 'travel destination landscape', realestate: 'modern house exterior architecture',
+      fashion: 'fashion model editorial', tech: 'technology workspace gadgets',
+      wedding: 'wedding couple celebration', medical: 'doctor healthcare clinic',
+      education: 'students classroom learning', music: 'music concert stage lights',
+      event: 'celebration party event', sports: 'sports athlete action',
+      automotive: 'car automobile road', gaming: 'video game esports neon'
+    };
+    const FREE_PHOTO_STOPWORDS = new Set(['design', 'poster', 'template', 'with', 'background', 'photo', 'image', 'create', 'make', 'style', 'modern', 'premium', 'layout', 'text', 'headline', 'list', 'contact', 'phone', 'color', 'colors', 'colour', 'colours', 'that', 'this', 'from', 'your', 'have', 'will', 'bold', 'clean', 'simple', 'elegant', 'professional', 'commercial', 'high', 'quality']);
+    function freePhotoCreditLine(fp) {
+      if (!fp) return '';
+      return '"' + (fp.title || 'Untitled photo') + '" by ' + (fp.creator || 'unknown creator') + ' — ' + (fp.licenseLabel || fp.license || 'free licence') + ' via ' + fp.source + (fp.pageUrl ? ' (' + fp.pageUrl + ')' : '');
+    }
+    function currentDesignHasPhotoSlot() {
+      if (state.promptSpec && state.promptSpec.photoSlot) return true;
+      return isFamilyMode();
+    }
+    function currentPhotoSlotAspect() {
+      if (state.promptSpec && state.promptSpec.photoSlot) {
+        const s = state.promptSpec.photoSlot;
+        return s.w / Math.max(1, s.h);
+      }
+      if (isFamilyMode()) { const fr = familyPhotoRect(state.width, state.height); return fr.w / Math.max(1, fr.h); }
+      return 1;
+    }
+    function deriveFreePhotoQuery() {
+      if (state.promptSpec) {
+        if (state.promptSpec.photoQuery) return state.promptSpec.photoQuery;
+        const catQ = FREE_PHOTO_CATEGORY_QUERIES[state.promptSpec.category];
+        if (catQ) return catQ;
+      }
+      if (isFamilyMode()) {
+        const byMode = {
+          agency: 'businessman in suit portrait smiling', agencywide: 'businessman in suit portrait smiling',
+          promo: 'shopping bags products sale', foodfest: 'gourmet burger food photography', fitposter: 'fitness athlete workout gym'
+        };
+        if (byMode[state.mode]) return byMode[state.mode];
+      }
+      const words = String(state.prompt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+        .filter(w => w.length > 3 && !FREE_PHOTO_STOPWORDS.has(w));
+      return words.slice(0, 5).join(' ') || 'business photography';
+    }
+    async function searchOpenversePhotos(query) {
+      const url = 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(query) +
+        '&page_size=12&license=by,by-sa,cc0,pdm' +
+        '&fields=id,title,url,thumbnail,license,license_url,creator,foreign_landing_url,width,height';
+      const resp = await fetchWithTimeout(url, {}, 20000);
+      if (!resp.ok) throw new Error('Openverse search HTTP ' + resp.status);
+      const data = await resp.json();
+      return (data.results || []).filter(r => r && (r.url || r.thumbnail)).map(r => ({
+        source: 'Openverse',
+        title: String(r.title || 'Untitled photo').slice(0, 120),
+        creator: String(r.creator || 'unknown creator').slice(0, 80),
+        license: String(r.license || '').toLowerCase(),
+        licenseLabel: r.license ? ('CC ' + String(r.license).toUpperCase() + (r.license_version ? ' ' + r.license_version : '')) : 'Free licence',
+        licenseUrl: r.license_url || '',
+        pageUrl: r.foreign_landing_url || '',
+        imgUrl: r.url || '',
+        thumbUrl: r.thumbnail || '',
+        w: r.width || 0, h: r.height || 0
+      }));
+    }
+    async function searchWikimediaPhotos(query) {
+      const api = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=' +
+        encodeURIComponent(query + ' filetype:bitmap') + '&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=' +
+        encodeURIComponent('url|size|extmetadata') + '&iiurlwidth=1024';
+      const resp = await fetchWithTimeout(api, {}, 20000);
+      if (!resp.ok) throw new Error('Wikimedia search HTTP ' + resp.status);
+      const data = await resp.json();
+      const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+      const out = [];
+      for (const p of pages) {
+        const ii = p.imageinfo && p.imageinfo[0];
+        if (!ii || !ii.thumburl) continue;
+        const meta = ii.extmetadata || {};
+        const lic = (meta.LicenseShortName && meta.LicenseShortName.value) || '';
+        if (/noncommercial|no ?derivs/i.test(lic) || /(^|[\s-])NC([\s-]|$)/.test(lic) || /(^|[\s-])ND([\s-]|$)/.test(lic)) continue;
+        const artist = (meta.Artist && meta.Artist.value) || '';
+        const creator = artist.replace(/<[^>]*>/g, '').trim().slice(0, 80) || 'Wikimedia Commons contributor';
+        out.push({
+          source: 'Wikimedia Commons',
+          title: String(p.title || 'Untitled photo').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').slice(0, 120),
+          creator,
+          license: lic.toLowerCase(),
+          licenseLabel: lic || 'Free licence',
+          licenseUrl: (meta.LicenseUrl && meta.LicenseUrl.value) || '',
+          pageUrl: ii.descriptionurl || '',
+          imgUrl: ii.url || '',
+          thumbUrl: ii.thumburl,
+          w: ii.width || 0, h: ii.height || 0
+        });
+      }
+      return out;
+    }
+    function rankPhotoCandidates(cands, aspect) {
+      return cands.map(c => {
+        const a = c.w && c.h ? c.w / c.h : aspect;
+        const aspectScore = 1 / (1 + Math.abs(Math.log(Math.max(0.05, a / aspect))));
+        const sizeScore = Math.min(1, (c.w || 600) / 1200);
+        return { c, score: aspectScore * 2 + sizeScore };
+      }).sort((x, y) => y.score - x.score).map(x => x.c);
+    }
+    function imageFromBlob(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+        img.src = url;
+      });
+    }
+    async function downscalePhotoImage(img) {
+      const MAXD = 1800;
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (!w || !h || (w <= MAXD && h <= MAXD)) return img;
+      try {
+        const f = MAXD / Math.max(w, h);
+        const c = document.createElement('canvas');
+        c.width = Math.round(w * f); c.height = Math.round(h * f);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.88));
+        if (!blob) return img;
+        return await imageFromBlob(blob);
+      } catch (e) { return img; }
+    }
+    async function loadPhotoCandidateImage(cand) {
+      const routes = [];
+      if (cand.imgUrl) routes.push(cand.imgUrl);
+      if (cand.thumbUrl && cand.thumbUrl !== cand.imgUrl) routes.push(cand.thumbUrl);
+      let lastErr = null;
+      for (const route of routes) {
+        try {
+          const resp = await fetchWithTimeout(route, {}, 30000);
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const blob = await resp.blob();
+          if (blob.type && !blob.type.startsWith('image/')) throw new Error('not an image (' + blob.type + ')');
+          let img = await imageFromBlob(blob);
+          img = await downscalePhotoImage(img);
+          cand.deliveredVia = route === cand.thumbUrl
+            ? (cand.source === 'Openverse' ? 'Openverse thumbnail proxy' : 'Wikimedia thumbnail')
+            : 'direct source URL';
+          cand.loadedW = img.naturalWidth || img.width;
+          cand.loadedH = img.naturalHeight || img.height;
+          return img;
+        } catch (e) { lastErr = e; }
+      }
+      for (const route of routes) {
+        try {
+          let img = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.crossOrigin = 'anonymous';
+            im.onload = () => resolve(im);
+            im.onerror = () => reject(new Error('image load failed'));
+            im.src = route;
+          });
+          const probe = document.createElement('canvas');
+          probe.width = 4; probe.height = 4;
+          const pctx = probe.getContext('2d');
+          pctx.drawImage(img, 0, 0, 4, 4);
+          pctx.getImageData(0, 0, 1, 1); // throws if the canvas would be tainted
+          img = await downscalePhotoImage(img);
+          cand.deliveredVia = 'direct <img> load (CORS-clean)';
+          cand.loadedW = img.naturalWidth || img.width;
+          cand.loadedH = img.naturalHeight || img.height;
+          return img;
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error('photo bytes could not be loaded');
+    }
+    async function placeFreePhoto(cand) {
+      const img = await loadPhotoCandidateImage(cand);
+      state.photoImage = img;
+      state.photoOrigin = 'free';
+      state.freePhoto = {
+        title: cand.title, creator: cand.creator, license: cand.license, licenseLabel: cand.licenseLabel,
+        licenseUrl: cand.licenseUrl, pageUrl: cand.pageUrl, source: cand.source,
+        url: cand.imgUrl, thumbUrl: cand.thumbUrl,
+        width: cand.loadedW || cand.w || img.naturalWidth, height: cand.loadedH || cand.h || img.naturalHeight,
+        deliveredVia: cand.deliveredVia || '', query: state.freePhotoQuery
+      };
+      state.promptPhotoNote = '';
+      state.freePhotoStatus = '';
+      renderCompositePreview();
+      refreshExportDesk();
+      renderPhotoStrips();
+      renderPhotoCredit();
+      return true;
+    }
+    function simplifyPhotoQuery(q) {
+      let s = String(q || '').trim();
+      const cut = s.search(/\s+(on|with|in|at|for|against)\s+/i);
+      if (cut > 0) s = s.slice(0, cut).trim();
+      const words = s.split(/\s+/).filter(Boolean);
+      if (s !== q && words.length >= 2) return s;
+      if (words.length >= 3) return words.slice(0, words.length - 1).join(' ');
+      return s === q ? '' : s;
+    }
+    let freePhotoBusy = false;
+    async function ensureFreePhoto() {
+      if (freePhotoBusy) return !!state.freePhoto;
+      if (!currentDesignHasPhotoSlot()) { renderPhotoStrips(); return false; }
+      // A photo the user uploaded (or an AI photo) is never overridden.
+      if (state.photoImage && !state.freePhoto) { renderPhotoStrips(); return true; }
+      const query = deriveFreePhotoQuery();
+      if (!query) return false;
+      if (state.freePhotoQuery === query) {
+        if (state.freePhoto && state.photoImage) { renderPhotoStrips(); return true; }
+        if (state.freePhotoStatus && !state.freePhotoCandidates.length) return false; // already attempted, failed honestly
+        if (state.freePhotoCandidates.length && state.photoImage) { renderPhotoStrips(); return true; }
+      }
+      if (state.freePhotoQuery !== query) state.freePhoto = null; // stale credit from another design
+      freePhotoBusy = true;
+      state.freePhotoQuery = query;
+      state.freePhotoStatus = 'Finding a real photo…';
+      renderPhotoStrips();
+      try {
+        let cands = [];
+        let searchErr = '';
+        const variants = [query];
+        const simp = simplifyPhotoQuery(query);
+        if (simp && simp !== query) variants.push(simp);
+        for (const q of variants) {
+          try { cands = cands.concat(await searchOpenversePhotos(q)); }
+          catch (e) { if (!searchErr) searchErr = 'Openverse: ' + (e.message || String(e)); }
+          if (cands.length < 3) {
+            try { cands = cands.concat(await searchWikimediaPhotos(q)); }
+            catch (e) { if (!searchErr) searchErr = 'Wikimedia: ' + (e.message || String(e)); }
+          }
+          const seenQ = new Set();
+          cands = cands.filter(c => { const k = c.imgUrl || c.thumbUrl; if (!k || seenQ.has(k)) return false; seenQ.add(k); return true; });
+          if (cands.length >= 3) break;
+        }
+        state.freePhotoCandidates = rankPhotoCandidates(cands, currentPhotoSlotAspect());
+        if (!state.freePhotoCandidates.length) {
+          state.freePhotoStatus = 'No free photo found for "' + query + '"' + (searchErr ? ' (' + searchErr + ')' : '') + ' — the photo slot stays empty for Upload Image.';
+          return false;
+        }
+        let placed = false, loadErr = '';
+        for (const cand of state.freePhotoCandidates.slice(0, 8)) {
+          try { await placeFreePhoto(cand); placed = true; break; }
+          catch (e) { loadErr = e.message || String(e); }
+        }
+        if (!placed) {
+          state.freePhotoStatus = 'Free photos were found but none could be loaded (' + loadErr + ') — the photo slot stays empty for Upload Image.';
+          return false;
+        }
+        return true;
+      } finally {
+        freePhotoBusy = false;
+        renderPhotoStrips();
+      }
+    }
+    function buildPhotoStripHtml() {
+      if (!currentDesignHasPhotoSlot()) return '';
+      const parts = [];
+      if (state.freePhotoStatus) parts.push('<div class="photo-strip-status">' + escapeHtml(state.freePhotoStatus) + '</div>');
+      if (state.freePhotoCandidates.length) {
+        parts.push('<div class="photo-strip-label">Photo: tap to change</div>');
+        parts.push('<div class="photo-strip-row">' + state.freePhotoCandidates.slice(0, 3).map((c, i) => {
+          const active = state.freePhoto && state.freePhoto.url === c.imgUrl ? ' active' : '';
+          return '<button type="button" class="photo-thumb' + active + '" data-idx="' + i + '" title="' + escapeHtml(c.title + ' — ' + c.licenseLabel + ' via ' + c.source) + '"><img src="' + escapeHtml(c.thumbUrl || c.imgUrl) + '" alt="" loading="lazy" /></button>';
+        }).join('') + '</div>');
+      }
+      if (state.freePhoto) parts.push('<div class="photo-strip-credit">📷 ' + escapeHtml(freePhotoCreditLine(state.freePhoto)) + '</div>');
+      return parts.join('');
+    }
+    function renderPhotoStrips() {
+      const html = buildPhotoStripHtml();
+      for (const id of ['opPhotoStrip', 'studioPhotoStrip']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (!html) { el.style.display = 'none'; el.innerHTML = ''; continue; }
+        el.style.display = '';
+        el.innerHTML = html;
+        el.querySelectorAll('.photo-thumb').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const cand = state.freePhotoCandidates[Number(btn.getAttribute('data-idx'))];
+            if (!cand) return;
+            btn.classList.add('busy');
+            try {
+              await placeFreePhoto(cand);
+              setStatus('Photo changed — ' + freePhotoCreditLine(state.freePhoto) + '.', 'success');
+            } catch (e) {
+              setStatus('That photo could not be loaded: ' + (e.message || String(e)), 'error');
+            }
+            renderPhotoStrips();
+          });
+        });
+      }
+    }
+    function renderPhotoCredit() {
+      const el = document.getElementById('deskPhotoCredit');
+      if (!el) return;
+      const base = 'Designs can include a free-licensed sample photo (Openverse / Wikimedia Commons — commercial-use licences only). For resale templates, buyers replace it with their own photo — or check the photo\'s licence before selling with it.';
+      el.textContent = state.freePhoto ? base + ' Current photo: ' + freePhotoCreditLine(state.freePhoto) + '.' : base;
+    }
+    function freePhotoDataUrl() {
+      if (!state.photoImage) return null;
+      try {
+        const iw = state.photoImage.naturalWidth || state.photoImage.width;
+        const ih = state.photoImage.naturalHeight || state.photoImage.height;
+        if (!iw || !ih) return null;
+        const scale = Math.min(1, 1200 / Math.max(iw, ih));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(iw * scale));
+        c.height = Math.max(1, Math.round(ih * scale));
+        c.getContext('2d').drawImage(state.photoImage, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.85);
+      } catch (e) { return null; }
+    }
+
     /* ---------- AI photo (single attempt, never faked) ---------- */
     async function tryAiPhotoOnce(promptText) {
       const apiKey = apiKeyInput.value.trim();
@@ -30054,6 +30572,7 @@ module.exports = ZStream;
           im.src = dataUrl;
         });
         state.photoImage = img;
+        state.photoOrigin = 'ai';
         state.promptPhotoNote = '';
         renderCompositePreview();
         refreshExportDesk();
@@ -30067,6 +30586,8 @@ module.exports = ZStream;
     /* ---------- create / refine flows ---------- */
     function applyPromptSpec(spec) {
       state.promptSpec = spec;
+      if (state.photoOrigin !== 'upload') { state.photoImage = null; state.photoOrigin = ''; }
+      state.freePhoto = null; state.freePhotoCandidates = []; state.freePhotoStatus = '';
       state.promptCategory = spec.category || '';
       state.width = spec.canvas.w;
       state.height = spec.canvas.h;
@@ -30131,9 +30652,16 @@ module.exports = ZStream;
       applyPromptSpec(specs[0]);
       renderVariationRow();
       let photoNote = '';
-      if (specs[0].photoSlot && !state.photoImage) {
-        say('Trying AI photo generation (one attempt)…');
-        photoNote = await tryAiPhotoOnce(promptText);
+      if (specs[0].photoSlot) {
+        say('Finding a real photo (free sources)…');
+        const placedFree = await ensureFreePhoto();
+        if (placedFree && state.freePhoto) {
+          photoNote = ' Free photo placed: ' + freePhotoCreditLine(state.freePhoto) + '.';
+        } else if (!state.photoImage) {
+          say('Trying AI photo generation (one attempt)…');
+          photoNote = await tryAiPhotoOnce(promptText);
+          if (state.freePhotoStatus) photoNote += ' Free photo: ' + state.freePhotoStatus;
+        }
       }
       say('AI is writing the title, description & keywords…');
       await generatePromptMeta(specs[0], promptText);
@@ -30167,6 +30695,7 @@ module.exports = ZStream;
         if (state.promptSpecs[state.promptSpecIndex]) state.promptSpecs[state.promptSpecIndex] = spec;
         applyPromptSpec(spec);
         renderVariationRow();
+        ensureFreePhoto();
         const undoBtn = document.getElementById('undoPromptBtn');
         if (undoBtn) undoBtn.style.display = '';
         await generatePromptMeta(spec, spec.createdFrom || instruction);
@@ -30234,6 +30763,7 @@ module.exports = ZStream;
           if (ub) ub.style.display = 'none';
           applyPromptSpec(spec);
           renderVariationRow();
+          ensureFreePhoto();
           setStatus('Variation ' + (i + 1) + ' applied — ' + spec.canvas.w + '×' + spec.canvas.h + ', ' + countSpecElements(spec) + ' elements.', 'success');
         });
         row.appendChild(btn);
@@ -30256,11 +30786,12 @@ module.exports = ZStream;
           headline: state.headline, subheadline: state.subheadline, accentColor: state.accentColor,
           prompt: state.prompt, seed: state.seed, dpi: state.dpi, bgStyle: state.bgStyle, fileNameBase: state.fileNameBase,
           layers: state.layers.map(l => ({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity })),
-          artwork: null, photo: null,
+          artwork: null, photo: state.photoImage ? freePhotoDataUrl() : null,
           kicker: state.kicker, servicesText: state.servicesText, phone: state.phone, website: state.website,
           logoText: state.logoText, offerText: state.offerText, textTouched: state.textTouched,
           promptSpec: state.promptSpec || null, promptSpecs: state.promptSpecs || [], promptSpecIndex: state.promptSpecIndex || 0,
-          promptMeta: state.promptMeta || null, promptCategory: state.promptCategory || ''
+          promptMeta: state.promptMeta || null, promptCategory: state.promptCategory || '',
+          freePhoto: state.freePhoto || null
         };
         const all = loadProjects();
         all[name] = rec;
@@ -30312,9 +30843,16 @@ module.exports = ZStream;
         }
         const note = document.getElementById('opPhotoNote');
         if (state.promptSpec && state.promptSpec.photoSlot) {
-          note.textContent = state.photoImage ? 'AI photo was placed into the photo slot. You can replace it any time with Upload Image in the Studio.' : ('Photo slot: ' + (state.promptPhotoNote ? ('AI photo unavailable — ' + state.promptPhotoNote + ' ') : '') + 'Upload your photo in the Studio (Create → Upload Image) — it lands on its own replaceable layer.');
+          if (state.freePhoto) {
+            note.textContent = 'Free photo placed — ' + freePhotoCreditLine(state.freePhoto) + '. Tap a thumbnail below to change it, or replace it with Upload Image in the Studio.';
+          } else if (state.photoImage) {
+            note.textContent = 'AI photo was placed into the photo slot. You can replace it any time with Upload Image in the Studio.';
+          } else {
+            note.textContent = 'Photo slot: ' + (state.freePhotoStatus ? (state.freePhotoStatus + ' ') : '') + (state.promptPhotoNote ? ('AI photo unavailable — ' + state.promptPhotoNote + ' ') : '') + 'Upload your photo in the Studio (Create → Upload Image) — it lands on its own replaceable layer.';
+          }
           note.style.display = '';
         } else { note.style.display = 'none'; }
+        renderPhotoStrips();
         resultBox.classList.add('show');
         savePromptProjectAuto();
       }
@@ -30340,7 +30878,9 @@ module.exports = ZStream;
         title: state.promptMeta.title, description: state.promptMeta.description,
         keywords: state.promptMeta.keywords, category: state.promptMeta.category,
         canvas: state.width + 'x' + state.height, dpi: state.dpi, format: 'Layered PSD (RGB)',
-        source: 'PSD Studio Pro v4.1 — prompt-created layout',
+        source: 'PSD Studio Pro v4.2 — prompt-created layout',
+        photoCredit: state.freePhoto ? freePhotoCreditLine(state.freePhoto) : null,
+        photo: state.freePhoto ? { title: state.freePhoto.title, creator: state.freePhoto.creator, license: state.freePhoto.licenseLabel || state.freePhoto.license, licenseUrl: state.freePhoto.licenseUrl, sourcePage: state.freePhoto.pageUrl, source: state.freePhoto.source, deliveredVia: state.freePhoto.deliveredVia } : null,
         note: 'Original AI-generated design. No brand logos, no watermarks, no third-party assets. Stock acceptance is never guaranteed.'
       };
       downloadBlob(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }), (state.fileNameBase || 'prompt-design') + '-metadata.json');
@@ -30414,6 +30954,7 @@ module.exports = ZStream;
       } catch (e) { setStatus('PSDT download failed: ' + e.message, 'error'); }
     });
     renderPromptMetaDesk();
+    renderPhotoCredit();
     switchView('oneprompt');
 
     function escapeHtml(s) {
