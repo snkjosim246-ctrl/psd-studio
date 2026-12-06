@@ -535,6 +535,46 @@
     }
 
   </style>
+  <style>
+    /* v4: One-Prompt + variations */
+    .variation-row { display: none; align-items: flex-start; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .variation-row.show { display: flex; }
+    .variation-label { font-size: 11px; font-weight: 700; color: var(--muted, #94a3b8); align-self: center; }
+    .var-thumb { border: 2px solid rgba(255,255,255,.16); border-radius: 8px; padding: 0; background: #0d1117; cursor: pointer; overflow: hidden; line-height: 0; }
+    .var-thumb.active { border-color: #e9b44c; }
+    .var-thumb span { display: block; font-size: 10px; line-height: 1.5; color: #cbd5e1; background: #111827; text-align: center; }
+    .op-wrap { max-width: 880px; margin: 0 auto; padding: 20px 14px 36px; }
+    .op-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+    .op-sub { color: var(--muted, #94a3b8); font-size: 13px; margin: 0 0 14px; line-height: 1.55; }
+    .op-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+    .op-chip { border: 1px solid rgba(255,255,255,.18); background: #10151d; color: #e2e8f0; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .op-chip.active { border-color: #e9b44c; color: #e9b44c; background: rgba(233,180,76,.08); }
+    .op-module-name { font-size: 12.5px; font-weight: 700; color: #e9b44c; align-self: center; }
+    .op-module-panel { margin: 4px 0 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 10px; background: #0d1117; }
+    .op-module-panel input { width: 100%; }
+    .op-module-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 240px; overflow-y: auto; }
+    .op-mod { border: 1px solid rgba(255,255,255,.16); background: #10151d; color: #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .op-mod.active { border-color: #e9b44c; color: #e9b44c; background: rgba(233,180,76,.08); }
+    .op-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .op-row select { flex: 0 1 280px; }
+    #opPromptInput { width: 100%; min-height: 92px; font-size: 15px; line-height: 1.5; }
+    .op-progress { display: none; margin-top: 14px; }
+    .op-progress.show { display: block; }
+    .op-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .op-bar i { display: block; height: 100%; width: 40%; background: #e9b44c; animation: opslide 1.1s linear infinite; }
+    @keyframes opslide { 0% { transform: translateX(-110%);} 100% { transform: translateX(280%);} }
+    .op-progress p { font-size: 12.5px; color: var(--muted, #94a3b8); margin: 8px 0 0; }
+    .op-result { display: none; margin-top: 18px; }
+    .op-result.show { display: block; }
+    .op-preview { max-width: 100%; max-height: 520px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); display: block; margin: 0 auto; background: #0d1117; }
+    .op-design-line { text-align: center; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+    .op-qc { text-align: center; font-size: 12.5px; line-height: 1.55; margin: 4px 0; }
+    .op-qc.pass { color: #4ade80; }
+    .op-qc.fail { color: #f87171; }
+    .op-note { text-align: center; font-size: 12px; color: var(--muted, #94a3b8); line-height: 1.55; margin: 6px 0; }
+    .op-downloads { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+    .op-downloads button { flex: 1 1 180px; }
+  </style>
 </head>
 <body>
 
@@ -599,6 +639,7 @@
 
   <!-- TOP-LEVEL TABS (VectorForge arrangement): Create / Export / Settings -->
   <div class="tabs-bar">
+    <button type="button" class="tab-btn" id="viewOnePromptBtn">⚡ One-Prompt</button>
     <button type="button" class="tab-btn active" id="viewCreateBtn">✦ Create</button>
     <button type="button" class="tab-btn" id="viewExportBtn">⤓ Export</button>
     <button type="button" class="tab-btn" id="viewSettingsBtn">⚙ Settings</button>
@@ -607,6 +648,73 @@
   <!-- =========================================================================
        TAB 1 — CREATE (editor: canvas → prompt → generate/refine → edit)
        ========================================================================= -->
+  <div class="export-view" id="onePromptView">
+    <div class="op-wrap">
+      <h2 class="op-title">⚡ One-Prompt PSD Generator</h2>
+      <p class="op-sub">Describe the design you want — the AI picks the category, canvas, layout, colours, text and icons, builds a layered PSD, reads it back for QC, and prepares your download pack. No settings needed. Designs are original AI compositions: no brand logos, no watermarks. Stock acceptance is never guaranteed.</p>
+      <div class="field-label"><span>Category</span><span class="hint">Auto lets the AI detect it from your prompt — or pick any of the 50 modules</span></div>
+      <div class="op-chips" id="opChips">
+        <button type="button" class="op-chip active" id="opAutoChip" data-module="auto">✦ Auto</button>
+        <button type="button" class="op-chip" id="opModuleBtn">All Modules ▾</button>
+        <span class="op-module-name" id="opModuleName">Auto — AI detects the category</span>
+      </div>
+      <div class="op-module-panel" id="opModulePanel" style="display: none;">
+        <input type="text" id="opModuleSearch" placeholder="Search modules… (certificate, book cover, thumbnail, calendar…)" />
+        <div class="op-module-grid" id="opModuleGrid"></div>
+      </div>
+      <div class="op-row">
+        <label class="field-label" for="opSizeSelect" style="margin:0;"><span>Canvas size</span></label>
+        <select id="opSizeSelect">
+          <option value="">Auto — AI picks the size</option>
+          <option value="1080x1080">1080 × 1080 — Social Post</option>
+          <option value="1080x1350">1080 × 1350 — Portrait 4:5</option>
+          <option value="1080x1920">1080 × 1920 — Story 9:16</option>
+          <option value="1280x720">1280 × 720 — Thumbnail</option>
+          <option value="1200x628">1200 × 628 — FB Ad</option>
+          <option value="1200x1500">1200 × 1500 — Portrait Ad</option>
+          <option value="1920x1080">1920 × 1080 — Wide / Slide</option>
+          <option value="1920x720">1920 × 720 — Hero Banner</option>
+          <option value="1600x1200">1600 × 1200 — Studio 4:3</option>
+          <option value="1275x1650">1275 × 1650 — Flyer</option>
+          <option value="1200x1800">1200 × 1800 — Poster 2:3</option>
+          <option value="2480x3508">2480 × 3508 — A4 Print · 300 DPI</option>
+          <option value="2550x3300">2550 × 3300 — Letter Print · 300 DPI</option>
+          <option value="1050x600">1050 × 600 — Business Card</option>
+          <option value="390x844">390 × 844 — Mobile Screen</option>
+          <option value="1800x2700">1800 × 2700 — Book Cover · 300 DPI</option>
+          <option value="1600x2560">1600 × 2560 — E-book Cover</option>
+          <option value="3508x2480">3508 × 2480 — A4 Landscape · 300 DPI</option>
+          <option value="1500x2100">1500 × 2100 — Invitation · 300 DPI</option>
+          <option value="1004x650">1004 × 650 — ID Card · 300 DPI</option>
+          <option value="1500x1000">1500 × 1000 — Label</option>
+          <option value="1080x3000">1080 × 3000 — Infographic</option>
+          <option value="3840x960">3840 × 960 — Billboard</option>
+          <option value="1200x1600">1200 × 1600 — Email</option>
+        </select>
+      </div>
+      <textarea id="opPromptInput" placeholder="e.g. Business agency Facebook post, yellow background, businessman photo on the left, headline BUSINESS SOLUTIONS AGENCY, services list with prices, phone +1 555 012 3456"></textarea>
+      <button type="button" id="opGenerateBtn" class="btn-primary w-full" style="margin-top:10px;">Generate PSD</button>
+      <div class="op-progress" id="opProgress">
+        <div class="op-bar"><i></i></div>
+        <p id="opProgressText">Starting…</p>
+      </div>
+      <div class="op-result" id="opResult">
+        <img class="op-preview" id="opPreview" alt="Generated design preview" />
+        <p class="op-design-line" id="opDesignLine"></p>
+        <p class="op-qc" id="opQcLine"></p>
+        <p class="op-note" id="opPhotoNote" style="display:none;"></p>
+        <div class="op-downloads">
+          <button type="button" id="opDownloadPsdBtn" class="btn-primary">Download PSD</button>
+          <button type="button" id="opDownloadPreviewBtn" class="btn-secondary">Download Preview (PNG)</button>
+          <button type="button" id="opDownloadMetaBtn" class="btn-secondary">Download Metadata</button>
+        </div>
+        <p class="op-note">JPG preview and .PSDT template export live in the Studio's Export tab. Mockup-style designs use a replaceable image layer — not a true Photoshop smart object. Print designs are 300 DPI RGB (CMYK is not available).</p>
+        <div class="op-downloads">
+          <button type="button" id="opOpenStudioBtn" class="btn-secondary">Open in Studio →</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="studioView" style="display: contents;">
 
     <div class="options-bar">
@@ -622,6 +730,7 @@
         <button type="button" class="mode-btn" data-mode="promo">Promo</button>
         <button type="button" class="mode-btn" data-mode="foodfest">Food</button>
         <button type="button" class="mode-btn" data-mode="fitposter">Fitness</button>
+        <button type="button" class="mode-btn" data-mode="prompt">✦ Prompt</button>
       </div>
       <span class="meta-chip" id="resolutionChip">1080 x 1080 px</span>
       <span class="meta-chip" id="renderSourceTag">Studio Procedural Render</span>
@@ -668,10 +777,12 @@
         </div>
         <div class="edit-strip">
           <button type="button" id="instantRenderBtn" class="btn-secondary btn-sm">↻ Refine Artwork</button>
+          <button type="button" id="undoPromptBtn" class="btn-secondary btn-sm" style="display: none;">↩ Undo</button>
           <button type="button" id="editLayersBtn" class="btn-secondary btn-sm">✎ Edit Layers</button>
           <button type="button" id="uploadTriggerBtn" class="btn-secondary btn-sm">Upload Image</button>
           <input type="file" id="localFileInput" accept="image/png,image/jpeg,image/webp" style="display: none;" />
         </div>
+        <div class="variation-row" id="variationRow"></div>
 
         <div id="startupDiagnosticBanner" class="diagnostic-strip">
           <span>Running startup 8BPS binary verification...</span>
@@ -773,6 +884,10 @@
                 <span class="mode-btn-title">Food / Restaurant</span>
                 <span class="mode-btn-desc">Circle Photo + Menu Card</span>
               </button>
+              <button type="button" class="mode-btn" data-mode="prompt">
+                <span class="mode-btn-title">✦ Create from Prompt</span>
+                <span class="mode-btn-desc">AI builds the layout from your words — any category</span>
+              </button>
               <button type="button" class="mode-btn" data-mode="fitposter">
                 <span class="mode-btn-title">Fitness Poster</span>
                 <span class="mode-btn-desc">Full-Bleed Photo + Programs — 1200×1500</span>
@@ -838,6 +953,15 @@ Market Research</textarea>
                 <option value="1200x1500">1200 x 1500 (Portrait)</option>
                 <option value="1920x1080">1920 x 1080 (Landscape)</option>
                 <option value="1600x1200">1600 x 1200 (4:3 Studio)</option>
+                <option value="1050x600">1050 x 600 (Business Card)</option>
+                <option value="1920x720">1920 x 720 (Hero Banner)</option>
+                <option value="1275x1650">1275 x 1650 (Flyer)</option>
+                <option value="1200x1800">1200 x 1800 (Poster 2:3)</option>
+                <option value="1080x1350">1080 x 1350 (Portrait 4:5)</option>
+                <option value="1080x1920">1080 x 1920 (Story 9:16)</option>
+                <option value="2480x3508">2480 x 3508 (A4 · 300 DPI)</option>
+                <option value="2550x3300">2550 x 3300 (Letter · 300 DPI)</option>
+                <option value="390x844">390 x 844 (Mobile Screen)</option>
               </select>
             </div>
             <div class="field-group">
@@ -902,6 +1026,11 @@ Market Research</textarea>
             <button type="button" class="size-btn" data-size="1200x1500">1200 × 1500<br />Portrait</button>
             <button type="button" class="size-btn" data-size="1920x1080">1920 × 1080<br />Landscape</button>
             <button type="button" class="size-btn" data-size="1600x1200">1600 × 1200<br />4:3 Studio</button>
+            <button type="button" class="size-btn" data-size="1050x600">1050 × 600<br />Business Card</button>
+            <button type="button" class="size-btn" data-size="1920x720">1920 × 720<br />Hero Banner</button>
+            <button type="button" class="size-btn" data-size="1275x1650">1275 × 1650<br />Flyer</button>
+            <button type="button" class="size-btn" data-size="1200x1800">1200 × 1800<br />Poster</button>
+            <button type="button" class="size-btn" data-size="2480x3508">2480 × 3508<br />A4 · 300 DPI</button>
           </div>
         </div>
         <div class="field-group">
@@ -922,11 +1051,16 @@ Market Research</textarea>
         <h3>PSD Structure &amp; QC <span class="verdict-badge ready" id="deskVerdict">STOCK READY</span></h3>
         <div class="struct-list" id="deskStructList"></div>
         <div class="qc-list" id="deskQcList"></div>
+        <div class="field-group">
+          <label class="field-label"><span>AI Metadata (prompt designs)</span><span class="hint">title · description · 45 keywords — embedded as XMP in the .PSD</span></label>
+          <div id="deskMetaBox" class="panel-note">No AI metadata yet.</div>
+        </div>
       </section>
 
       <section class="desk-card">
         <h3>Export</h3>
         <button type="button" id="deskDownloadPsdBtn" class="btn-primary w-full">Download Layered .PSD</button>
+        <button type="button" id="deskDownloadPsdtBtn" class="btn-secondary w-full">Download .PSDT (template)</button>
         <div class="inline-input-group">
           <button type="button" id="deskExportPngBtn" class="btn-secondary" style="flex: 1;">Export PNG</button>
           <button type="button" id="deskExportJpgBtn" class="btn-secondary" style="flex: 1;">Export JPG</button>
@@ -975,7 +1109,7 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>About</h3>
-        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 2.2 (VectorForge-family interface; Settings key fix + prompt-first Auto generation) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
+        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.0 (One-Prompt AI PSD Generator — prompt-created layouts across 10 modules, variations, AI metadata, QC-verified output pack) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
         <button type="button" id="settingsAboutBtn" class="btn-secondary btn-sm">About PSD Export</button>
       </section>
 
@@ -25703,6 +25837,19 @@ module.exports = ZStream;
       fileNameBase: '',
       autoPrompt: true,
       autoHeadline: '',
+      promptSpec: null,
+      promptSpecs: [],
+      promptSpecIndex: 0,
+      promptUndoSpec: null,
+      promptMeta: null,
+      promptMetaError: '',
+      promptCategory: '',
+      promptModule: 'auto',
+      promptSizeOverride: '',
+      promptNamesApplied: false,
+      promptQc: null,
+      promptPackBytes: null,
+      promptPhotoNote: '',
       layers: [
         { id: 'lights',     name: 'Lights & Glow',            blendLabel: 'Screen', psdBlend: 'scrn', visible: true, opacity: 100 },
         { id: 'typography', name: 'Typography & Badge',       blendLabel: 'Normal', psdBlend: 'norm', visible: true, opacity: 100 },
@@ -26063,7 +26210,7 @@ module.exports = ZStream;
       }
 
       if (part === 'all' || part === 'badge') {
-        const badgeText = 'EDITABLE SMART PSD';
+        const badgeText = 'EDITABLE LAYERED PSD';
         const badgeFontSize = Math.round(width * 0.019);
         ctx.font = `700 ${badgeFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
         const badgeW = ctx.measureText(badgeText).width + 34;
@@ -26153,6 +26300,10 @@ module.exports = ZStream;
       const ctx = layerCanvas.getContext('2d');
       ctx.clearRect(0, 0, width, height);
 
+      if (state.mode === 'prompt') {
+        drawPromptLayer(ctx, layerId, width, height);
+        return layerCanvas;
+      }
       if (isFamilyMode()) {
         drawFamilyLayer(ctx, layerId, width, height);
         return layerCanvas;
@@ -26765,6 +26916,11 @@ module.exports = ZStream;
         return;
       }
 
+      if (state.mode === 'prompt') {
+        await handlePromptCreate();
+        return;
+      }
+
       /* Prompt-first: analyse the prompt and SHOW the pick. The pick is only
          APPLIED to the design when something actually renders, so a blocked
          Generate changes nothing on the canvas. */
@@ -26991,6 +27147,15 @@ module.exports = ZStream;
         ctx.beginPath();
         ctx.moveTo(cx - r * 0.55, cy - r * 0.55); ctx.lineTo(cx + r * 0.55, cy + r * 0.55);
         ctx.moveTo(cx + r * 0.55, cy - r * 0.55); ctx.lineTo(cx - r * 0.55, cy + r * 0.55);
+        ctx.stroke();
+      } else if (id === 'mail') {
+        ctx.lineWidth = r * 0.2;
+        roundRectPath(ctx, cx - r * 0.8, cy - r * 0.58, r * 1.6, r * 1.16, r * 0.16);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.78, cy - r * 0.48);
+        ctx.lineTo(cx, cy + r * 0.2);
+        ctx.lineTo(cx + r * 0.78, cy - r * 0.48);
         ctx.stroke();
       } else if (id === 'in') {
         ctx.font = `900 ${Math.round(r * 1.05)}px -apple-system, BlinkMacSystemFont, sans-serif`;
@@ -27780,6 +27945,7 @@ module.exports = ZStream;
     }
 
     function countExportTextLayers() {
+      if (state.mode === 'prompt' && state.promptSpec) return promptTextParts(state.width, state.height).length;
       if (isFamilyMode()) return familyTextParts(state.width, state.height).length;
       if (state.mode === 'overlay') return 0;
       let n = 0;
@@ -27790,6 +27956,7 @@ module.exports = ZStream;
 
     function buildCommercialPsdBytes() {
       if (isFamilyMode()) return buildFamilyPsdBytes();
+      if (state.mode === 'prompt' && state.promptSpec) return buildPromptPsdBytes();
       const width = state.width;
       const height = state.height;
       const children = [];
@@ -27888,12 +28055,20 @@ module.exports = ZStream;
           const sizeMb = (psdBytes.byteLength / (1024 * 1024)).toFixed(2);
           fallbackDownloadSlot.innerHTML = `<a href="${activePsdBlobUrl}" download="${fileName}" style="color: #3ecf7a; font-weight: 700; text-decoration: underline;">Direct .PSD Link (${sizeMb} MB)</a>`;
           const textCount = countExportTextLayers();
+          let qcNote = '';
+          if (state.mode === 'prompt' && state.promptSpec && useAg) {
+            try {
+              const qc = runPromptQc(psdBytes);
+              qcNote = qc.pass ? ' QC read-back: PASSED (' + qc.checks.filter(c => c.pass).length + '/' + qc.checks.length + ' checks).' : ' QC read-back: FAILED — ' + qc.checks.filter(c => !c.pass).map(c => c.label).join('; ') + '.';
+            } catch (e) { qcNote = ' QC read-back error: ' + e.message; }
+          }
           const msg = useAg
             ? `Downloaded commercial .PSD (${sizeMb} MB, ${state.width}x${state.height}, ${state.dpi} DPI): layered, Typography folder, ${textCount} editable text layer(s).`
             : `Downloaded .PSD (${sizeMb} MB) via the built-in fallback writer — layers preserved, but text is rasterised in this build.`;
           setStatus(msg, 'success');
           const ds = document.getElementById('deskStatus');
           if (ds) { ds.textContent = msg; ds.className = 'status-banner success'; }
+          if (qcNote) { setStatus(msg + qcNote, 'success'); if (ds) ds.textContent = msg + qcNote; }
         } catch (err) {
           setStatus('PSD export error: ' + err.message, 'error');
           const ds = document.getElementById('deskStatus');
@@ -28059,6 +28234,11 @@ module.exports = ZStream;
     function selectTemplateMode(mode) {
       state.mode = mode;
       setupFamilyMode(mode);
+      if (mode === 'prompt') setupPromptMode();
+      else if (state.promptNamesApplied) {
+        state.layers.forEach(l => { l.name = DEFAULT_LAYER_NAMES[l.id] || l.name; });
+        state.promptNamesApplied = false;
+      }
       document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
       });
@@ -28112,6 +28292,7 @@ module.exports = ZStream;
     document.getElementById('generateAiBtn').addEventListener('click', handleAiGeneration);
 
     document.getElementById('instantRenderBtn').addEventListener('click', () => {
+      if (state.mode === 'prompt') { handlePromptRefine(); return; }
       const prompt = document.getElementById('promptInput').value.trim();
       state.prompt = prompt;
       const pickLabel = prompt ? applyAutoPick(analyzePrompt(prompt)) : '';
@@ -28150,7 +28331,7 @@ module.exports = ZStream;
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          if (isFamilyMode()) {
+          if (isFamilyMode() || (state.mode === 'prompt' && state.promptSpec && state.promptSpec.photoSlot)) {
             state.photoImage = img;
             renderCompositePreview();
             setSourceBadge(`Photo Layer (${file.name})`, false);
@@ -28279,6 +28460,8 @@ module.exports = ZStream;
 
     function switchView(name) {
       document.getElementById('studioView').style.display = name === 'create' ? 'contents' : 'none';
+      document.getElementById('onePromptView').classList.toggle('active', name === 'oneprompt');
+      document.getElementById('viewOnePromptBtn').classList.toggle('active', name === 'oneprompt');
       document.getElementById('exportView').classList.toggle('active', name === 'export');
       document.getElementById('settingsView').classList.toggle('active', name === 'settings');
       document.getElementById('viewCreateBtn').classList.toggle('active', name === 'create');
@@ -28286,6 +28469,7 @@ module.exports = ZStream;
       document.getElementById('viewSettingsBtn').classList.toggle('active', name === 'settings');
       if (name === 'export') refreshExportDesk();
     }
+    document.getElementById('viewOnePromptBtn').addEventListener('click', () => switchView('oneprompt'));
     document.getElementById('viewCreateBtn').addEventListener('click', () => switchView('create'));
     document.getElementById('viewExportBtn').addEventListener('click', () => switchView('export'));
     document.getElementById('viewSettingsBtn').addEventListener('click', () => switchView('settings'));
@@ -28345,6 +28529,11 @@ module.exports = ZStream;
       state.artworkImage = null;
       state.photoImage = null;
       state.textTouched = false;
+      state.promptSpec = null;
+      state.promptSpecs = [];
+      state.promptMeta = null;
+      state.promptUndoSpec = null;
+      renderVariationRow();
       state.kicker = 'WE ARE CREATIVE';
       state.servicesText = 'Strategy And Planning\nCorporate Finance\nBrand Solution\nMarketing Strategy\nMarket Research';
       state.offerText = '70% OFF';
@@ -28442,6 +28631,22 @@ module.exports = ZStream;
 
       const rows = [];
       for (const layer of state.layers) { // panel order: top -> bottom
+        if (layer.id === 'typography' && state.mode === 'prompt' && state.promptSpec) {
+          rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Typography</span><span class="s-meta">folder \u2022 ${layer.opacity == null ? 100 : layer.opacity}%${layer.visible ? '' : ' \u2022 hidden'}</span></div>` });
+          for (const p of promptTextParts(state.width, state.height)) {
+            rows.push({ html: `<div class="struct-row child"><span class="tag-text">TEXT</span><span class="s-name">${p.name} — "${p.text.replace(/\r/g, ' / ').slice(0, 34)}"</span><span class="s-meta">editable</span></div>` });
+          }
+          if (state.promptSpec.iconRow) {
+            rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Icons</span><span class="s-meta">folder \u2022 separate layers</span></div>` });
+            for (const nm of state.promptSpec.iconRow.icons) {
+              rows.push({ html: `<div class="struct-row child"><span class="tag-raster">RASTER</span><span class="s-name">Icon - ${PROMPT_ICON_NAMES[nm] || nm}</span><span class="s-meta">separate layer</span></div>` });
+            }
+          }
+          if (state.promptSpec.shapes && state.promptSpec.shapes.length) {
+            rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Shapes</span><span class="s-meta">folder \u2022 ${state.promptSpec.shapes.length} vector shape layer(s)</span></div>` });
+          }
+          continue;
+        }
         if (layer.id === 'typography' && isFamilyMode()) {
           rows.push({ html: `<div class="struct-row group"><span class="s-name">\u{1F4C1} Typography</span><span class="s-meta">folder \u2022 ${layer.opacity == null ? 100 : layer.opacity}%${layer.visible ? '' : ' \u2022 hidden'}</span></div>` });
           for (const p of familyTextParts(state.width, state.height)) {
@@ -28471,7 +28676,7 @@ module.exports = ZStream;
 
       const visibleCount = state.layers.filter(l => l.visible).length;
       const textCount = countExportTextLayers();
-      const rasterCount = isFamilyMode() ? 5 + familyIcons(state.width, state.height).length : (state.mode === 'overlay' ? 5 : 7);
+      const rasterCount = state.mode === 'prompt' && state.promptSpec ? 2 + state.promptSpec.shapes.length + (state.promptSpec.photoSlot ? 1 : 0) + (state.promptSpec.iconRow ? state.promptSpec.iconRow.icons.length : 0) : (isFamilyMode() ? 5 + familyIcons(state.width, state.height).length : (state.mode === 'overlay' ? 5 : 7));
       const estMb = (state.width * state.height * 4 * (rasterCount + 1) / (1024 * 1024)).toFixed(1);
       const checks = [];
       checks.push({ pass: visibleCount > 0, label: `${visibleCount} of ${state.layers.length} layers visible` });
@@ -28634,7 +28839,12 @@ module.exports = ZStream;
         website: state.website,
         logoText: state.logoText,
         offerText: state.offerText,
-        textTouched: state.textTouched
+        textTouched: state.textTouched,
+        promptSpec: state.promptSpec || null,
+        promptSpecs: state.promptSpecs || [],
+        promptSpecIndex: state.promptSpecIndex || 0,
+        promptMeta: state.promptMeta || null,
+        promptCategory: state.promptCategory || ''
       };
       if (saveProjectStore(store)) {
         nameInput.value = '';
@@ -28664,6 +28874,12 @@ module.exports = ZStream;
       state.logoText = rec.logoText || state.logoText;
       state.offerText = rec.offerText || state.offerText;
       state.textTouched = !!rec.textTouched;
+      state.promptSpec = rec.promptSpec || null;
+      state.promptSpecs = Array.isArray(rec.promptSpecs) ? rec.promptSpecs : [];
+      state.promptSpecIndex = rec.promptSpecIndex || 0;
+      state.promptMeta = rec.promptMeta || null;
+      state.promptCategory = rec.promptCategory || '';
+      state.promptUndoSpec = null;
       if (Array.isArray(rec.layers) && rec.layers.length) {
         const byId = {};
         state.layers.forEach(l => { byId[l.id] = l; });
@@ -28746,6 +28962,1163 @@ module.exports = ZStream;
         setKeyStatus('checking', 'Saved key found in this browser — checking it with Google…');
         verifyAndDiscoverKey(savedKey, true);
       }
+    }
+
+
+    /* ================================================================
+       SECTION 11 (v4): ONE-PROMPT AI PSD GENERATOR + PROMPT-CREATED LAYOUTS
+       The Gemini TEXT model returns a strict JSON layout spec; the tool
+       validates/repairs it, renders it into the existing layer system and
+       exports real editable TEXT layers via ag-psd. No silent fallback:
+       if the model fails, the real error is shown and nothing renders.
+       ================================================================ */
+    const PROMPT_TEXT_MODEL = 'gemini-3.1-flash-lite';
+    const PROMPT_CANVASES = [
+      { id: 'post', w: 1080, h: 1080, label: 'Social Post 1080×1080' },
+      { id: 'portrait45', w: 1080, h: 1350, label: 'Portrait 1080×1350' },
+      { id: 'story', w: 1080, h: 1920, label: 'Story 1080×1920' },
+      { id: 'thumb', w: 1280, h: 720, label: 'Thumbnail 1280×720' },
+      { id: 'fbad', w: 1200, h: 628, label: 'FB Ad 1200×628' },
+      { id: 'pad', w: 1200, h: 1500, label: 'Portrait Ad 1200×1500' },
+      { id: 'wide', w: 1920, h: 1080, label: 'Wide / Slide 1920×1080' },
+      { id: 'hero', w: 1920, h: 720, label: 'Hero Banner 1920×720' },
+      { id: 'studio43', w: 1600, h: 1200, label: 'Studio 1600×1200' },
+      { id: 'flyer', w: 1275, h: 1650, label: 'Flyer 1275×1650' },
+      { id: 'poster', w: 1200, h: 1800, label: 'Poster 1200×1800' },
+      { id: 'a4', w: 2480, h: 3508, label: 'A4 Print 2480×3508 · 300 DPI' },
+      { id: 'letter', w: 2550, h: 3300, label: 'Letter Print 2550×3300 · 300 DPI' },
+      { id: 'card', w: 1050, h: 600, label: 'Business Card 1050×600' },
+      { id: 'mobile', w: 390, h: 844, label: 'Mobile Screen 390×844' },
+      { id: 'book', w: 1800, h: 2700, label: 'Book Cover 1800×2700 · 300 DPI' },
+      { id: 'ebook', w: 1600, h: 2560, label: 'E-book Cover 1600×2560' },
+      { id: 'a4l', w: 3508, h: 2480, label: 'A4 Landscape 3508×2480 · 300 DPI' },
+      { id: 'invite', w: 1500, h: 2100, label: 'Invitation 1500×2100 · 300 DPI' },
+      { id: 'idcard', w: 1004, h: 650, label: 'ID Card 1004×650 · 300 DPI' },
+      { id: 'label', w: 1500, h: 1000, label: 'Label 1500×1000' },
+      { id: 'infographic', w: 1080, h: 3000, label: 'Infographic 1080×3000' },
+      { id: 'billboard', w: 3840, h: 960, label: 'Billboard 3840×960' },
+      { id: 'email', w: 1200, h: 1600, label: 'Email 1200×1600' }
+    ];
+    const PRINT_CANVAS_IDS = ['a4', 'letter', 'flyer', 'book', 'a4l', 'invite', 'idcard'];
+    /* ================================================================
+       MODULE REGISTRY (v4.1) — the plugin architecture.
+       Every module is DATA: { label, sizes[], guidance, keywords[] }.
+       The ONE universal prompt engine + PSD pipeline consumes this
+       registry — a module is real because it brings its own canvas
+       presets, composition guidance and detection keywords, not a
+       separate hand-built engine. Adding a module = adding an entry.
+       ================================================================ */
+    const PROMPT_MODULES = {
+      social:    { label: 'Social Media', sizes: ['post', 'story', 'thumb', 'fbad'], keywords: ['social media post', 'facebook post', 'instagram post', 'social post'], guidance: 'Bold single-message composition: one dominant headline, one focal zone (photo slot or one big shape), one short supporting line, and a small social/contact icon row at an edge. Square posts are centre-weighted or a left-photo / right-text split.' },
+      productad: { label: 'Product Advertisement', sizes: ['post', 'pad', 'wide'], keywords: ['product ad', 'product advertisement', 'advertisement design'], guidance: 'Product hero zone (photo slot) occupying 40-60% of the canvas, headline above or beside it, 2-4 short benefit lines as a list, an offer/price badge (ellipse or pill shape + badge text), and a CTA pill near the bottom.' },
+      packaging: { label: 'Packaging & Mockup', sizes: ['post', 'studio43'], keywords: ['packaging mockup', 'box mockup', 'package presentation'], guidance: 'Clean presentation layout: one large central replaceable image layer zone for the package/product shot, logo text at the top, product-name headline, and a small feature list. The image zone is a replaceable layer, never a smart object.' },
+      business:  { label: 'Business & Corporate', sizes: ['wide', 'post', 'flyer', 'card'], keywords: ['business agency', 'corporate', 'company profile', 'agency post'], guidance: 'Conservative grid: logo text in a top corner, headline left-aligned, a structured services list inside a card-shaped zone, and a contact bar with phone/website along the bottom. Restrained palette: deep navy or charcoal plus one accent colour.' },
+      food:      { label: 'Restaurant & Food', sizes: ['post', 'flyer', 'pad'], keywords: ['restaurant', 'food promo', 'coffee shop', 'cafe', 'bakery', 'menu promo'], guidance: 'Warm appetising palette. Menu-style designs: title at the top and a priced list (lines like "Grilled Salmon — $18") in one column inside a card zone. Promo designs: photo slot for the dish, an offer badge, and an order contact bar.' },
+      event:     { label: 'Event & Poster', sizes: ['poster', 'post', 'wide'], keywords: ['event poster', 'concert', 'party flyer', 'festival', 'conference'], guidance: 'Poster hierarchy: the event name as an oversized headline, date and venue as strong subheadline lines, supporting details as a list. High contrast and dramatic diagonal or radial shapes.' },
+      resume:    { label: 'Resume & CV', sizes: ['a4', 'letter'], keywords: ['resume', 'cv', 'curriculum vitae', 'job application'], guidance: 'A document, NOT an ad: light background, a coloured sidebar shape about 30% wide on the left holding a contact list, and a main column with the person name as the headline at the top, then section titles and body lines for Profile, Experience, Education and Skills. Body text 34-44px at this canvas size, generous margins, no giant display type.' },
+      branding:  { label: 'Apparel & Branding Mockup', sizes: ['card', 'post', 'pad'], keywords: ['branding mockup', 'brand identity', 'apparel mockup', 't-shirt mockup', 'tshirt'], guidance: 'Business cards use the small landscape card canvas with two zones: a logo/name zone and a contact zone, minimal shapes. Apparel presentations use a central replaceable image layer for the garment with a brand headline and small caption lines.' },
+      website:   { label: 'Website & UI', sizes: ['wide', 'hero', 'mobile'], keywords: ['website hero', 'landing page', 'ui design', 'app screen', 'web design'], guidance: 'Landing/hero composition: a top nav strip (logo text left, small menu words right), headline plus subtext on one side, a CTA button (rounded-rect shape with cta text on top of it), and a product/app photo slot on the opposite side. Mobile screens stack in a single column.' },
+      background:{ label: 'Background & Effects', sizes: ['wide', 'post', 'story'], keywords: ['background design', 'texture background', 'backdrop', 'wallpaper'], guidance: 'A pure background/texture design: layered gradient plus shapes only, with little or no text (at most one small line). The shapes and gradient ARE the design.' },
+      magazine:  { label: 'Magazine / Newspaper', sizes: ['a4', 'poster'], keywords: ['magazine', 'newspaper', 'cover story', 'editorial'], guidance: 'Cover: masthead logo text across the top, one dominant cover photo slot, 3-4 cover lines (short bold texts) around it, small barcode/print line at a bottom corner. Newspaper style: a headline band over multi-column body text lines.' },
+      bookcover: { label: 'Book Cover', sizes: ['book', 'ebook'], keywords: ['book cover', 'novel cover', 'book design'], guidance: 'Keep ALL text at least 8% inside the edges (spine-safe margins). Title in the top third as the headline, author name near the bottom, one strong photo slot or a bold typographic treatment, genre-appropriate palette.' },
+      ebookcover:{ label: 'E-book Cover', sizes: ['ebook', 'book'], keywords: ['ebook', 'e-book', 'kindle', 'ebook cover'], guidance: 'Thumbnail-legible design: very large title (readable at 200px wide), high contrast, one simple focal photo slot or shape, almost no small text.' },
+      certificate:{ label: 'Certificate', sizes: ['a4l', 'a4'], keywords: ['certificate', 'diploma', 'award certificate', 'appreciation'], guidance: 'Formal landscape layout: a decorative border frame made of thin rect shapes inset from the edges, the word CERTIFICATE as a centred headline, recipient name as the largest text below it, one body line, an ellipse seal/badge shape, and two signature lines (small texts) at the bottom corners. Elegant restrained palette (navy/gold or maroon/gold).' },
+      invitation:{ label: 'Invitation Card', sizes: ['invite', 'pad'], keywords: ['invitation', 'wedding invitation', 'invite card', 'birthday invitation'], guidance: 'Elegant centred stack: small kicker line at top, the names/event as the headline, date and venue as subheadline lines, a thin divider shape, RSVP contact line at the bottom. Soft palette, generous white space.' },
+      businesscard:{ label: 'Business Card', sizes: ['card'], keywords: ['business card', 'visiting card', 'name card'], guidance: 'Two-zone small landscape card: one zone with logo text + person name as headline + role line; the other zone with contact lines (phone, email, website) in small type and one accent shape. Nothing touches the trim edge — keep 6% margins.' },
+      idcard:    { label: 'ID Card', sizes: ['idcard'], keywords: ['id card', 'identity card', 'employee card', 'student id'], guidance: 'Small card: organisation logo text on a top band shape, photo slot on the left, name as headline, role and ID-number lines, one stripe/accent shape. Compact and clean.' },
+      packagelabel:{ label: 'Packaging Label', sizes: ['post', 'label', 'studio43'], keywords: ['label design', 'packaging label', 'bottle label', 'sticker label', 'jar label'], guidance: 'Label layout: brand logo text at top, product name as the central headline, variant/weight line under it, 2-3 small feature lines, tiny legal lines along the bottom edge. Bold shelf contrast.' },
+      catalog:   { label: 'Product Catalog', sizes: ['a4', 'letter'], keywords: ['catalog', 'catalogue', 'product catalog', 'price list design'], guidance: 'Grid page: title band at top, then 4-6 product zones drawn as shapes in two columns, each zone paired with a name line and a price line (use list texts), page-number/footer line at the bottom. One photo slot may feature the hero product.' },
+      infographic:{ label: 'Infographic', sizes: ['infographic', 'poster'], keywords: ['infographic', 'data poster', 'statistics design', 'chart poster'], guidance: 'Tall vertical flow: title at the top, then 4-6 stacked sections; each section has one big number/stat as a headline-sized text plus 1-2 short body lines, separated by accent shapes. Alternate accent colours per section.' },
+      presentation:{ label: 'Presentation Slide', sizes: ['wide'], keywords: ['presentation', 'slide deck', 'pitch deck', 'powerpoint'], guidance: 'Slide layout: title top-left, 3-4 bullet lines as a list in the left two-thirds, one chart-like shape block or photo slot on the right, small footer line with company/page.' },
+      realestateflyer:{ label: 'Real Estate Flyer', sizes: ['flyer', 'post'], keywords: ['real estate', 'property flyer', 'house for sale', 'apartment sale', 'flat for sale'], guidance: 'Large property photo slot across the top half, price as a badge or headline, feature list (beds, baths, area) in a card zone, agent contact bar at the bottom.' },
+      travelflyer:{ label: 'Travel Flyer', sizes: ['flyer', 'poster'], keywords: ['travel flyer', 'tour package', 'vacation', 'holiday package', 'travel agency'], guidance: 'Destination photo slot dominating the top, place name as headline, package price badge, short itinerary list, booking contact bar.' },
+      medicalflyer:{ label: 'Medical Flyer', sizes: ['flyer', 'post'], keywords: ['medical', 'clinic', 'doctor', 'dental', 'hospital', 'pharmacy', 'healthcare'], guidance: 'Clean clinical palette (white, teal, soft blue): clinic/doctor headline, services list in a card zone, appointment contact bar, calm shapes — no dramatic effects.' },
+      educationposter:{ label: 'Education Poster', sizes: ['poster', 'flyer'], keywords: ['education poster', 'course poster', 'school admission', 'coaching', 'training institute', 'admission open'], guidance: 'Bright trustworthy design: institution/course headline, subjects or courses list, an admission/offer badge, contact bar at the bottom, optional photo slot for students/campus.' },
+      fitnessposter:{ label: 'Fitness / Gym Poster', sizes: ['poster', 'pad'], keywords: ['fitness poster', 'gym poster', 'workout', 'yoga poster', 'zumba'], guidance: 'Dark energetic design: huge condensed-feel headline, class schedule list, price/offer badge, photo slot for the athlete, lime or orange energy accents.' },
+      gamingposter:{ label: 'Gaming Poster', sizes: ['poster', 'wide'], keywords: ['gaming', 'esports', 'game tournament', 'gaming poster', 'pubg', 'free fire'], guidance: 'Neon-on-dark design: glowing accent shapes (bright cyan/magenta on near-black), bold headline, tournament name/date lines, prize badge, photo slot optional for a character/product.' },
+      techad:    { label: 'Tech Ad', sizes: ['wide', 'post'], keywords: ['tech ad', 'gadget', 'software ad', 'app launch', 'electronics ad'], guidance: 'Sleek dark or gradient design: product photo slot as hero, headline, 3 spec/feature lines, launch badge, CTA pill.' },
+      luxurypromo:{ label: 'Luxury Promotion', sizes: ['pad', 'wide'], keywords: ['luxury', 'premium promo', 'exclusive offer', 'gold promotion'], guidance: 'Black and gold minimalism: lots of negative space, thin divider shapes, refined hierarchy with a moderate headline and small elegant supporting lines, one photo slot or none.' },
+      weddingalbum:{ label: 'Wedding Album', sizes: ['studio43', 'wide'], keywords: ['wedding album', 'wedding cover', 'marriage album'], guidance: 'Soft romantic layout: one large photo slot, couple names as the headline in the centre or lower third, date as a small line, minimal ornament shapes, ivory/blush palette.' },
+      calendar:  { label: 'Calendar', sizes: ['a4l', 'a4'], keywords: ['calendar', 'monthly calendar', 'desk calendar', 'wall calendar'], guidance: 'Month name as headline over a calendar card zone: weekday header as one line, the date grid as list lines (rows of numbers) inside the card, a photo slot or accent band at the top, year line small.' },
+      brochure:  { label: 'Brochure', sizes: ['a4', 'flyer'], keywords: ['brochure', 'leaflet', 'pamphlet', 'trifold', 'tri-fold'], guidance: 'Three vertical zones suggested by tall shapes: the first zone works as a cover (headline + photo slot), the other two hold service/feature lists and a contact block. Clean print margins.' },
+      billboard: { label: 'Billboard / Banner', sizes: ['billboard', 'wide'], keywords: ['billboard', 'hoarding', 'outdoor banner', 'highway banner'], guidance: 'Ultra-wide and ruthless: ONE huge headline of at most 5 words, one short supporting line, logo text in a corner, extreme contrast. Nothing small — it is read from far away.' },
+      youtubethumb:{ label: 'YouTube Thumbnail', sizes: ['thumb'], keywords: ['youtube thumbnail', 'youtube', 'video thumbnail', 'thumbnail design'], guidance: '1280x720 thumbnail: a 3-5 word headline at a very large size on one side, an expressive photo slot on the other side, bold accent shapes behind the text, ultra-high contrast colours. Minimal elements — it must read at tiny size.' },
+      photocollage:{ label: 'Photo Collage', sizes: ['post', 'studio43'], keywords: ['photo collage', 'collage', 'photo grid', 'memory collage'], guidance: 'A grid of frame shapes suggesting multiple photos with ONE real photo slot as the hero frame, and a single small title line. Frames are shapes; only the hero frame is the replaceable photo layer.' },
+      photomanip:{ label: 'Photo Manipulation', sizes: ['wide', 'post'], keywords: ['photo manipulation', 'photo composite', 'surreal poster', 'movie poster'], guidance: 'Cinematic composite layout: one photo slot dominating most of the canvas, dramatic gradient background, headline integrated along the bottom, moody palette.' },
+      typographyart:{ label: 'Typography Art', sizes: ['poster', 'post'], keywords: ['typography', 'quote poster', 'text art', 'motivational quote', 'typographic'], guidance: 'Type IS the design: stacked headline lines at deliberately varied sizes and weights filling the canvas, 0-2 minimal shapes, NO photo slot. Strong alignment discipline.' },
+      logopresentation:{ label: 'Logo Presentation', sizes: ['post', 'studio43'], keywords: ['logo presentation', 'logo reveal', 'brand mark', 'logo design presentation'], guidance: 'Centred logo text as the headline on a clean brand-colour background, a tagline line under it, and 2 small shape zones suggesting application mockups. Very minimal.' },
+      webbanner: { label: 'Web Banner', sizes: ['hero', 'fbad', 'wide'], keywords: ['web banner', 'banner ad', 'display ad', 'google ad banner', 'website banner'], guidance: 'Banner discipline: logo text on one side, headline in the middle zone, CTA pill on the other side. For slim sizes keep everything on one horizontal line.' },
+      emailmarketing:{ label: 'Email Marketing', sizes: ['email', 'pad'], keywords: ['email design', 'newsletter design', 'email header', 'email campaign'], guidance: 'Vertical email layout: header band shape with logo text, headline, 2-3 short body lines, a centred CTA pill (shape + cta text), small footer print at the bottom.' },
+      restaurantbranding:{ label: 'Restaurant Branding', sizes: ['flyer', 'post'], keywords: ['restaurant branding', 'cafe branding', 'food brand', 'restaurant identity'], guidance: 'Brand-board feel: logo text as headline, a menu-highlights list, a row of palette shapes, contact bar. Warm, crafted palette.' },
+      productpresentation:{ label: 'Product Presentation', sizes: ['studio43', 'wide'], keywords: ['product presentation', 'product showcase', 'product launch presentation'], guidance: 'Clean stage: a pedestal shape near the bottom, product photo slot centre-stage, product name headline above, 3 short feature lines, icon row optional.' },
+      socialad:  { label: 'Social Media Ad', sizes: ['fbad', 'post', 'pad'], keywords: ['social media ad', 'facebook ad', 'instagram ad', 'sponsored post', 'ad creative'], guidance: 'Direct-response ad: hook headline in the first third, product photo slot, price/offer badge, CTA pill, very little other text.' },
+      fashionlookbook:{ label: 'Fashion Lookbook', sizes: ['a4', 'pad'], keywords: ['fashion', 'lookbook', 'clothing brand', 'fashion collection', 'boutique'], guidance: 'Editorial layout: model photo slot taking a full-height side, collection name as headline with lots of white space, small caption lines, restrained palette.' },
+      architecture:{ label: 'Architecture Presentation', sizes: ['wide', 'studio43'], keywords: ['architecture', 'building project', 'construction company', 'interior design presentation'], guidance: 'Blueprint-clean: large building photo slot, project name headline, spec list (area, floors, year), thin line shapes as dividers, neutral palette with one accent.' },
+      automotivead:{ label: 'Automotive Ad', sizes: ['wide', 'post'], keywords: ['car ad', 'automotive', 'vehicle ad', 'bike ad', 'motorcycle ad'], guidance: 'Wide car photo slot, model name as a huge headline, spec list (power, mileage, top speed), price line, dark asphalt palette with one vivid accent.' },
+      beautyad:  { label: 'Beauty / Skincare Ad', sizes: ['pad', 'post'], keywords: ['beauty ad', 'skincare', 'cosmetics', 'makeup ad', 'salon promo'], guidance: 'Soft pastel design: product photo slot, low-opacity ellipse glow shapes, elegant headline, 3 benefit lines, gentle palette (blush, cream, sage).' },
+      productscene:{ label: 'Realistic Product Scene', sizes: ['post', 'studio43'], keywords: ['product scene', 'product mockup scene', 'showcase scene', 'product photography layout'], guidance: 'Scene layout built from shapes: backdrop gradient, a surface/pedestal shape along the bottom, product photo slot centre-stage standing on it, headline at top. The photo layer is replaceable — the scene is a layout, not a rendered 3D scene.' },
+      crypto:    { label: 'Crypto / Fintech', sizes: ['post', 'wide'], keywords: ['crypto', 'bitcoin', 'fintech', 'trading', 'finance app', 'blockchain'], guidance: 'Dark futuristic design: gradient shapes suggesting a mesh, abstract coin/chart shapes (ellipses/polygons), bold headline, 2-3 stat lines, app CTA pill.' },
+      abstract3d:{ label: 'Abstract 3D', sizes: ['wide', 'post', 'story'], keywords: ['abstract background', '3d background', 'abstract 3d', 'gradient mesh', 'modern background'], guidance: 'Abstract composition of layered translucent ellipses, polygons and gradient shapes suggesting depth and soft 3D forms. Little or no text. (Built from 2D shapes imitating 3D — not a true 3D render.)' }
+    };
+    const PROMPT_ICON_NAMES = { facebook: 'Facebook', instagram: 'Instagram', x: 'X', linkedin: 'LinkedIn', phone: 'Phone', web: 'Website', mail: 'Email' };
+    const PROMPT_ICON_GLYPH = { facebook: 'f', instagram: 'ig', x: 'x', linkedin: 'in', phone: 'phone', web: 'web', mail: 'mail' };
+    const PROMPT_LAYER_NAMES = { lights: 'Lights & Glow', typography: 'Typography', artwork: 'Photo — Replaceable Image Layer', structure: 'Shapes', background: 'Background' };
+    const PROMPT_ROLE_LABELS = { kicker: 'Kicker', headline: 'Headline', subheadline: 'Subheadline', body: 'Body', list: 'List', contact: 'Contact', logo: 'Logo', badge: 'Badge', cta: 'CTA' };
+
+    function isPromptMode() { return state.mode === 'prompt'; }
+    function promptCanvasById(id) { return PROMPT_CANVASES.find(c => c.id === id) || null; }
+    function promptCanvasBySize(w, h) { return PROMPT_CANVASES.find(c => c.w === w && c.h === h) || null; }
+    function nearestPromptCanvas(w, h) {
+      const exact = promptCanvasBySize(w, h);
+      if (exact) return exact;
+      const target = w / h;
+      let best = PROMPT_CANVASES[0], bestDiff = Infinity;
+      for (const c of PROMPT_CANVASES) {
+        const d = Math.abs(Math.log((c.w / c.h) / target));
+        if (d < bestDiff) { bestDiff = d; best = c; }
+      }
+      return best;
+    }
+    function countSpecElements(spec) {
+      if (!spec) return 0;
+      return 1 + (spec.shapes ? spec.shapes.length : 0) + (spec.texts ? spec.texts.length : 0) + (spec.photoSlot ? 1 : 0) + (spec.iconRow ? spec.iconRow.icons.length : 0);
+    }
+    function setupPromptMode() {
+      state.layers.forEach(l => { l.name = PROMPT_LAYER_NAMES[l.id] || l.name; });
+      state.promptNamesApplied = true;
+      if (state.promptSpec) {
+        state.width = state.promptSpec.canvas.w;
+        state.height = state.promptSpec.canvas.h;
+      }
+      syncCanvasUi();
+      renderLayersUI();
+      syncLayerControls();
+    }
+    function syncCanvasUi() {
+      const sel = document.getElementById('resolutionSelect');
+      if (sel) {
+        const v = state.width + 'x' + state.height;
+        if ([...sel.options].some(o => o.value === v)) sel.value = v;
+      }
+      document.querySelectorAll('.size-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.size === (state.width + 'x' + state.height));
+      });
+      const chip = document.getElementById('resolutionChip');
+      if (chip) chip.textContent = state.width + ' × ' + state.height + ' px';
+    }
+
+    /* ---------- spec validation + repair ---------- */
+    function normHex(v, dflt) {
+      if (typeof v === 'string') {
+        const s = v.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+        if (/^#[0-9a-fA-F]{3}$/.test(s)) return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
+      }
+      return dflt;
+    }
+    function clampNum(v, lo, hi, dflt) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return dflt;
+      return Math.min(hi, Math.max(lo, n));
+    }
+    function validateLayoutSpec(raw) {
+      if (!raw || typeof raw !== 'object') throw new Error('Layout response was not a JSON object.');
+      const canvasIn = (raw.canvas && typeof raw.canvas === 'object') ? raw.canvas : {};
+      const canvasDef = nearestPromptCanvas(clampNum(canvasIn.w, 100, 4000, 1080), clampNum(canvasIn.h, 100, 5000, 1080));
+      const W = canvasDef.w, H = canvasDef.h;
+      const spec = { category: '', canvas: { id: canvasDef.id, w: W, h: H }, background: null, shapes: [], texts: [], photoSlot: null, iconRow: null };
+      spec.category = (typeof raw.category === 'string' && PROMPT_MODULES[raw.category]) ? raw.category : 'social';
+      const bg = (raw.background && typeof raw.background === 'object') ? raw.background : {};
+      if (bg.type === 'gradient' && Array.isArray(bg.stops) && bg.stops.length >= 2) {
+        spec.background = { type: 'gradient', angle: clampNum(bg.angle, 0, 360, 135), stops: bg.stops.slice(0, 3).map((s, i) => normHex(s, i ? '#1d3557' : '#0b0f16')) };
+      } else {
+        spec.background = { type: 'solid', color: normHex(bg.color || bg.stops && bg.stops[0], '#10151d') };
+      }
+      const rawShapes = Array.isArray(raw.shapes) ? raw.shapes.slice(0, 16) : [];
+      for (const s of rawShapes) {
+        if (!s || typeof s !== 'object') continue;
+        const type = ['rect', 'ellipse', 'polygon'].includes(s.type) ? s.type : 'rect';
+        const shape = { type, color: normHex(s.color, '#e9b44c'), opacity: clampNum(s.opacity, 0, 1, 1) };
+        if (type === 'polygon') {
+          const pts = Array.isArray(s.points) ? s.points.filter(p => Array.isArray(p) && p.length >= 2).slice(0, 12).map(p => [clampNum(p[0], 0, W, 0), clampNum(p[1], 0, H, 0)]) : [];
+          if (pts.length < 3) continue;
+          shape.points = pts;
+          shape.x = Math.min(...pts.map(p => p[0])); shape.y = Math.min(...pts.map(p => p[1]));
+          shape.w = Math.max(...pts.map(p => p[0])) - shape.x; shape.h = Math.max(...pts.map(p => p[1])) - shape.y;
+        } else {
+          shape.w = clampNum(s.w, 4, W, 100); shape.h = clampNum(s.h, 4, H, 100);
+          shape.x = clampNum(s.x, -shape.w * 0.5, W - 4, 0); shape.y = clampNum(s.y, -shape.h * 0.5, H - 4, 0);
+          shape.radius = type === 'rect' ? clampNum(s.radius, 0, Math.min(shape.w, shape.h) / 2, 0) : 0;
+        }
+        spec.shapes.push(shape);
+      }
+      const maxSize = Math.max(60, Math.round(Math.min(W, H) * 0.24));
+      const rawTexts = Array.isArray(raw.texts) ? raw.texts.slice(0, 16) : [];
+      for (const t of rawTexts) {
+        if (!t || typeof t !== 'object') continue;
+        const role = PROMPT_ROLE_LABELS[t.role] ? t.role : 'body';
+        const lines = Array.isArray(t.lines) && t.lines.length
+          ? t.lines.map(x => String(x)).slice(0, 14)
+          : String(t.text == null ? '' : t.text).split(/\n/).map(x => x.trim()).filter(Boolean).slice(0, 14);
+        if (!lines.length) continue;
+        spec.texts.push({
+          role, lines,
+          x: clampNum(t.x, 0, W, W / 2), y: clampNum(t.y, 0, H, H / 2),
+          size: Math.round(clampNum(t.size, 10, maxSize, role === 'headline' ? Math.round(maxSize * 0.6) : 36)),
+          weight: [400, 500, 700, 900].includes(Number(t.weight)) ? Number(t.weight) : (role === 'headline' || role === 'logo' ? 900 : 400),
+          color: normHex(t.color, '#ffffff'),
+          align: ['left', 'center', 'right'].includes(t.align) ? t.align : 'left',
+          lineHeight: role === 'list' ? 1.5 : (role === 'headline' ? 1.06 : 1.25)
+        });
+      }
+      if (raw.photoSlot && typeof raw.photoSlot === 'object') {
+        const pw = clampNum(raw.photoSlot.w, 60, W, 0), ph = clampNum(raw.photoSlot.h, 60, H, 0);
+        if (pw >= 60 && ph >= 60) {
+          spec.photoSlot = {
+            x: clampNum(raw.photoSlot.x, 0, W - 60, 0), y: clampNum(raw.photoSlot.y, 0, H - 60, 0), w: pw, h: ph,
+            shape: ['rect', 'rounded', 'circle'].includes(raw.photoSlot.shape) ? raw.photoSlot.shape : 'rounded'
+          };
+        }
+      }
+      if (raw.iconRow && typeof raw.iconRow === 'object' && Array.isArray(raw.iconRow.icons)) {
+        const icons = raw.iconRow.icons.map(x => String(x).toLowerCase()).filter(x => PROMPT_ICON_GLYPH[x]).slice(0, 6);
+        if (icons.length) {
+          spec.iconRow = {
+            icons,
+            x: clampNum(raw.iconRow.x, 0, W, 60), y: clampNum(raw.iconRow.y, 0, H, H - 80),
+            size: Math.round(clampNum(raw.iconRow.size, 20, 140, 48)),
+            color: normHex(raw.iconRow.color, '#ffffff'), badge: normHex(raw.iconRow.badge, '#17222e')
+          };
+        }
+      }
+      // Scale repair: if the model composed at the wrong scale (content clustered
+      // in a fraction of a large canvas), scale the whole layout to fill the canvas.
+      (function repairScale() {
+        if (W * H < 3000000) return;
+        let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
+        const eat = (x, y, w, h) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h); };
+        for (const s of spec.shapes) eat(s.x, s.y, s.w, s.h);
+        if (spec.photoSlot) eat(spec.photoSlot.x, spec.photoSlot.y, spec.photoSlot.w, spec.photoSlot.h);
+        for (const t of spec.texts) {
+          const wEst = Math.max(...t.lines.map(l => l.length)) * t.size * 0.62;
+          const x0 = t.align === 'center' ? t.x - wEst / 2 : (t.align === 'right' ? t.x - wEst : t.x);
+          eat(x0, t.y - t.size / 2, wEst, t.size * (1 + (t.lines.length - 1) * (t.lineHeight || 1.25)));
+        }
+        if (!isFinite(minX)) return;
+        const bw = maxX - minX, bh = maxY - minY;
+        if (bw >= W * 0.62 && bh >= H * 0.62) return;
+        const f = Math.min(W / bw, H / bh) * 0.97;
+        if (f < 1.25) return;
+        const sx = v => Math.round((v - minX) * f + (W - bw * f) / 2);
+        const sy = v => Math.round((v - minY) * f + (H - bh * f) / 2);
+        for (const s of spec.shapes) {
+          if (s.type === 'polygon' && s.points) {
+            s.points = s.points.map(p => [sx(p[0]), sy(p[1])]);
+            s.x = Math.min(...s.points.map(p => p[0])); s.y = Math.min(...s.points.map(p => p[1]));
+            s.w = Math.max(...s.points.map(p => p[0])) - s.x; s.h = Math.max(...s.points.map(p => p[1])) - s.y;
+          } else {
+            s.x = sx(s.x); s.y = sy(s.y); s.w = Math.round(s.w * f); s.h = Math.round(s.h * f);
+            if (s.radius) s.radius = Math.round(s.radius * f);
+          }
+        }
+        if (spec.photoSlot) { spec.photoSlot.x = sx(spec.photoSlot.x); spec.photoSlot.y = sy(spec.photoSlot.y); spec.photoSlot.w = Math.round(spec.photoSlot.w * f); spec.photoSlot.h = Math.round(spec.photoSlot.h * f); }
+        for (const t of spec.texts) { t.x = sx(t.x); t.y = sy(t.y); t.size = Math.round(t.size * f); }
+        if (spec.iconRow) { spec.iconRow.x = sx(spec.iconRow.x); spec.iconRow.y = sy(spec.iconRow.y); spec.iconRow.size = Math.round(spec.iconRow.size * f); }
+        spec.scaleRepaired = Math.round(f * 100) / 100;
+      })();
+      let total = countSpecElements(spec);
+      while (total > 40 && spec.shapes.length) { spec.shapes.pop(); total = countSpecElements(spec); }
+      while (total > 40 && spec.texts.length) { spec.texts.pop(); total = countSpecElements(spec); }
+      if (!spec.texts.length) throw new Error('Layout contained no usable text elements.');
+      return spec;
+    }
+    function parseLayoutJson(text) {
+      let s = String(text || '').trim();
+      s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      const a = s.indexOf('{'), b = s.lastIndexOf('}');
+      if (a < 0 || b <= a) throw new Error('The model did not return a JSON layout.');
+      return JSON.parse(s.slice(a, b + 1));
+    }
+
+    /* ---------- model calls ---------- */
+    function layoutSystemPrompt() {
+      const sizeList = PROMPT_CANVASES.map(c => c.w + 'x' + c.h).join(', ');
+      const moduleTable = Object.entries(PROMPT_MODULES).map(([id, m]) => `- "${id}" (${m.label}) — canvases: ${m.sizes.map(s => { const c = promptCanvasById(s); return c.w + 'x' + c.h; }).join(', ')}. ${m.guidance}`).join('\n');
+      return [
+        'You are the layout engine of a professional PSD template generator. Design an ORIGINAL layout for the user request and return ONLY one JSON object (no markdown fences, no commentary) in EXACTLY this schema:',
+        '{"category":"social","canvas":{"w":1080,"h":1080},"background":{"type":"gradient","angle":135,"stops":["#0b0f16","#1d3557"]},"shapes":[{"type":"rect","x":0,"y":0,"w":200,"h":120,"color":"#e9b44c","opacity":1,"radius":24}],"texts":[{"role":"headline","text":"BIG TITLE","x":540,"y":220,"size":110,"weight":900,"color":"#ffffff","align":"center"}],"photoSlot":{"x":60,"y":300,"w":420,"h":520,"shape":"rounded"},"iconRow":{"icons":["facebook","instagram","phone"],"x":80,"y":990,"size":48,"color":"#ffffff","badge":"#17222e"}}',
+        'RULES:',
+        '- category: pick the single best module id from the MODULES list below.',
+        '- canvas: w,h MUST be one of: ' + sizeList + '. Match the module and the request (a business card is small landscape; a CV is A4 portrait; a hero banner is wide).',
+        '- Coordinates are absolute pixels, origin top-left. For texts, x is the anchor (left edge when align=left, centre when center, right edge when right) and y is the vertical centre of the FIRST line. For shapes and photoSlot, x,y is the top-left corner.',
+        '- Keep elements inside the canvas with at least 4% margin. Maximum 16 shapes, 16 texts, 40 elements total.',
+        '- Text roles: kicker, headline, subheadline, body, list, contact, logo, badge, cta. A "list" text uses "lines":["...","..."] instead of "text". Multi-line non-list text may use \\n inside "text".',
+        '- Use the user\'s own words VERBATIM where they give text (names, headlines, phone numbers, email, prices). Otherwise invent plausible professional copy for the business type. Contact details: use only what the user gave, or clearly generic placeholders like +1 555 012 3456.',
+        '- MARKETPLACE RULES: original designs only. NEVER use real brand names, logos or trademarks (the iconRow icon names are generic symbols, not logos). No watermarks. Never promise sales or approval anywhere in the copy.',
+        '- photoSlot: include ONLY when the design needs a person/product photo; shape is rect, rounded or circle; otherwise use null.',
+        '- iconRow: include only when social/contact icons fit; icons only from [facebook, instagram, x, linkedin, phone, web, mail]; otherwise null.',
+        '- background: {"type":"solid","color":"#hex"} or {"type":"gradient","angle":0-360,"stops":["#hex","#hex"]}.',
+        '- shapes: type rect (radius = corner radius, use large radius for pills), ellipse, or polygon with "points":[[x,y],...] absolute pixels. Shapes sit BEHIND text; a badge text needs a badge shape under it; a cta text needs a pill shape under it.',
+        '- Typography hierarchy: the headline is clearly the largest text; contact/small print the smallest. Every text must contrast with what is behind it.',
+        '- Compose AT the scale of the canvas you chose: spread elements across the full width and height. On a 2480x3508 print canvas a headline is 220-340px and body text 55-85px; on a 1050x600 business card the headline is 44-64px and body 20-28px. Never cluster everything in the top-left corner of a big canvas.',
+        'MODULES:',
+        moduleTable
+      ].join('\n');
+    }
+    async function callGeminiTextModel(fullPrompt, timeoutMs) {
+      const apiKey = apiKeyInput.value.trim();
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${PROMPT_TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: fullPrompt }] }],
+          generationConfig: { temperature: 0.85, responseMimeType: 'application/json', maxOutputTokens: 8192 }
+        })
+      }, timeoutMs || 60000);
+      let payload = null;
+      try { payload = await response.json(); } catch (e) { /* handled below */ }
+      if (!response.ok) {
+        const err = new Error((payload && payload.error && payload.error.message) || ('HTTP ' + response.status));
+        err.httpStatus = response.status;
+        throw err;
+      }
+      const parts = (payload && payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts) || [];
+      const text = parts.map(p => p.text || '').join('');
+      if (!text) throw new Error('The text model returned an empty response.');
+      return text;
+    }
+    function detectModuleFromKeywords(text) {
+      const t = ' ' + String(text || '').toLowerCase() + ' ';
+      let best = null, bestLen = 0;
+      for (const [id, m] of Object.entries(PROMPT_MODULES)) {
+        for (const kw of (m.keywords || [])) {
+          if (kw.length > bestLen && t.includes(kw)) { best = id; bestLen = kw.length; }
+        }
+      }
+      return best;
+    }
+    async function requestLayoutSpec(userPrompt, directive, attemptNote) {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          let ask = layoutSystemPrompt() + '\n\nUSER REQUEST: "' + userPrompt + '"';
+          const detectedModule = (state.promptModule === 'auto') ? detectModuleFromKeywords(userPrompt) : null;
+          if (detectedModule) {
+            ask += '\nKeyword detection strongly suggests the module "' + detectedModule + '" (' + PROMPT_MODULES[detectedModule].label + ') — use that category unless the request clearly belongs to a different module.';
+          }
+          if (state.promptModule && state.promptModule !== 'auto' && PROMPT_MODULES[state.promptModule]) {
+            ask += '\nThe user selected the module "' + state.promptModule + '" (' + PROMPT_MODULES[state.promptModule].label + ') — the category MUST be "' + state.promptModule + '" and the canvas one of its sizes.';
+          }
+          if (state.promptSizeOverride) {
+            ask += '\nThe user selected the canvas size ' + state.promptSizeOverride + ' — use exactly that canvas.';
+          }
+          if (directive) ask += '\nCOMPOSITION DIRECTION: ' + directive;
+          if (attemptNote) ask += '\n' + attemptNote;
+          if (attempt > 1) ask += '\nIMPORTANT: your previous reply was not valid for the schema. Return ONLY the JSON object, nothing else.';
+          const text = await callGeminiTextModel(ask);
+          const spec = validateLayoutSpec(parseLayoutJson(text));
+          if (state.promptSizeOverride) {
+            const parts = state.promptSizeOverride.split('x').map(Number);
+            const forced = nearestPromptCanvas(parts[0], parts[1]);
+            spec.canvas = { id: forced.id, w: forced.w, h: forced.h };
+          }
+          return spec;
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error('Layout generation failed.');
+    }
+    async function requestRefinedSpec(currentSpec, instruction) {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          let ask = layoutSystemPrompt() + '\n\nCURRENT LAYOUT JSON:\n' + JSON.stringify(currentSpec) + '\n\nApply this change and return the FULL updated layout JSON only (same schema, same canvas unless the change asks otherwise): "' + instruction + '"';
+          if (attempt > 1) ask += '\nIMPORTANT: return ONLY the JSON object.';
+          const text = await callGeminiTextModel(ask);
+          const spec = validateLayoutSpec(parseLayoutJson(text));
+          spec.canvas = { id: currentSpec.canvas.id, w: currentSpec.canvas.w, h: currentSpec.canvas.h };
+          spec.createdFrom = currentSpec.createdFrom || '';
+          return spec;
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error('Refine failed.');
+    }
+
+    /* ---------- rendering the spec into the layer system ---------- */
+    function promptBgGradient(ctx, W, H, bg) {
+      if (bg.type === 'gradient') {
+        const rad = (bg.angle || 135) * Math.PI / 180;
+        const cx = W / 2, cy = H / 2;
+        const len = Math.abs(W * Math.cos(rad)) + Math.abs(H * Math.sin(rad));
+        const g = ctx.createLinearGradient(cx - Math.cos(rad) * len / 2, cy - Math.sin(rad) * len / 2, cx + Math.cos(rad) * len / 2, cy + Math.sin(rad) * len / 2);
+        bg.stops.forEach((s, i) => g.addColorStop(bg.stops.length === 1 ? 0 : i / (bg.stops.length - 1), s));
+        return g;
+      }
+      return bg.color;
+    }
+    function drawPromptShape(ctx, s) {
+      ctx.save();
+      ctx.globalAlpha = s.opacity == null ? 1 : s.opacity;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      if (s.type === 'ellipse') {
+        ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.abs(s.w / 2), Math.abs(s.h / 2), 0, 0, Math.PI * 2);
+      } else if (s.type === 'polygon' && s.points && s.points.length >= 3) {
+        ctx.moveTo(s.points[0][0], s.points[0][1]);
+        for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i][0], s.points[i][1]);
+        ctx.closePath();
+      } else if (s.radius && s.radius > 0) {
+        roundRectPath(ctx, s.x, s.y, s.w, s.h, Math.min(s.radius, s.w / 2, s.h / 2));
+      } else {
+        ctx.rect(s.x, s.y, s.w, s.h);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+    function drawPromptBackground(ctx, W, H) {
+      const spec = state.promptSpec;
+      if (!spec) {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#0b0f16'); g.addColorStop(1, '#131a26');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        return;
+      }
+      ctx.fillStyle = promptBgGradient(ctx, W, H, spec.background);
+      ctx.fillRect(0, 0, W, H);
+    }
+    function drawPromptShapes(ctx, W, H) {
+      const spec = state.promptSpec;
+      if (!spec) return;
+      for (const s of spec.shapes) drawPromptShape(ctx, s);
+    }
+    function promptPhotoPath(ctx, slot) {
+      ctx.beginPath();
+      if (slot.shape === 'circle') {
+        ctx.ellipse(slot.x + slot.w / 2, slot.y + slot.h / 2, slot.w / 2, slot.h / 2, 0, 0, Math.PI * 2);
+      } else if (slot.shape === 'rounded') {
+        roundRectPath(ctx, slot.x, slot.y, slot.w, slot.h, Math.min(36, slot.w / 2, slot.h / 2));
+      } else {
+        ctx.rect(slot.x, slot.y, slot.w, slot.h);
+      }
+    }
+    function drawPromptPhoto(ctx, W, H) {
+      const spec = state.promptSpec;
+      if (!spec || !spec.photoSlot) return;
+      const slot = spec.photoSlot;
+      ctx.save();
+      promptPhotoPath(ctx, slot);
+      ctx.clip();
+      if (state.photoImage) {
+        const img = state.photoImage;
+        const scale = Math.max(slot.w / img.width, slot.h / img.height);
+        const dw = img.width * scale, dh = img.height * scale;
+        const dx = slot.x + (slot.w - dw) / 2;
+        const dy = slot.y + (slot.h - dh) * 0.30;
+        ctx.drawImage(img, dx, dy, dw, dh);
+      } else {
+        const g = ctx.createLinearGradient(slot.x, slot.y, slot.x + slot.w, slot.y + slot.h);
+        g.addColorStop(0, '#2a3546'); g.addColorStop(1, '#131a26');
+        ctx.fillStyle = g; ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `700 ${Math.max(18, Math.round(Math.min(slot.w, slot.h) * 0.09))}px Arial, sans-serif`;
+        ctx.fillText('YOUR PHOTO HERE', slot.x + slot.w / 2, slot.y + slot.h / 2 - Math.min(slot.w, slot.h) * 0.06);
+        ctx.font = `400 ${Math.max(13, Math.round(Math.min(slot.w, slot.h) * 0.055))}px Arial, sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillText('Upload Image replaces this layer', slot.x + slot.w / 2, slot.y + slot.h / 2 + Math.min(slot.w, slot.h) * 0.06);
+      }
+      ctx.restore();
+      ctx.save();
+      promptPhotoPath(ctx, slot);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = Math.max(2, W * 0.002);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function promptTextParts(W, H) {
+      const spec = state.promptSpec;
+      if (!spec) return [];
+      const counts = {};
+      return spec.texts.map(t => {
+        counts[t.role] = (counts[t.role] || 0) + 1;
+        const label = PROMPT_ROLE_LABELS[t.role] || 'Text';
+        return {
+          id: 'pt-' + t.role + '-' + counts[t.role],
+          name: label + (counts[t.role] > 1 ? ' ' + counts[t.role] : ''),
+          text: t.lines.join('\r'),
+          lines: t.lines.slice(),
+          size: t.size,
+          fontName: t.weight >= 700 ? 'Arial-Black' : 'ArialMT',
+          colorHex: t.color,
+          align: t.align === 'center' ? 'center' : (t.align === 'right' ? 'right' : 'left'),
+          x: t.x, y: t.y, lh: t.lineHeight || 1.25,
+          anchorY: t.y + t.size * 0.35
+        };
+      });
+    }
+    function drawPromptTextPart(ctx, partId, W, H) {
+      const parts = promptTextParts(W, H);
+      for (const p of parts) {
+        if (partId !== 'all' && p.id !== partId) continue;
+        famSetFont(ctx, p.size, p.fontName === 'Arial-Black');
+        ctx.fillStyle = p.colorHex;
+        ctx.textAlign = p.align;
+        ctx.textBaseline = 'middle';
+        p.lines.forEach((line, i) => {
+          ctx.fillText(line, p.x, p.y + i * p.size * p.lh);
+        });
+      }
+    }
+    function drawPromptIcons(ctx, W, H) {
+      const spec = state.promptSpec;
+      if (!spec || !spec.iconRow) return;
+      const row = spec.iconRow;
+      row.icons.forEach((nm, i) => {
+        const glyph = PROMPT_ICON_GLYPH[nm];
+        if (!glyph) return;
+        drawIconGlyph(ctx, glyph, row.x + i * row.size * 1.55, row.y, row.size / 2, row.badge, row.color);
+      });
+    }
+    function drawPromptLayer(ctx, layerId, W, H) {
+      if (layerId === 'background') drawPromptBackground(ctx, W, H);
+      else if (layerId === 'structure') drawPromptShapes(ctx, W, H);
+      else if (layerId === 'artwork') drawPromptPhoto(ctx, W, H);
+      else if (layerId === 'typography') { drawPromptTextPart(ctx, 'all', W, H); drawPromptIcons(ctx, W, H); }
+      else if (layerId === 'lights') drawFamilyLights(ctx, W, H);
+    }
+    function renderPromptShapeCanvas(idx, W, H) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      const s = state.promptSpec.shapes[idx];
+      if (s) drawPromptShape(ctx, s);
+      return c;
+    }
+    function renderPromptPartCanvas(partId, W, H) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      drawPromptTextPart(c.getContext('2d'), partId, W, H);
+      return c;
+    }
+    function renderPromptIconCanvas(iconName, W, H) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      const spec = state.promptSpec;
+      if (!spec || !spec.iconRow) return c;
+      const row = spec.iconRow;
+      const i = row.icons.indexOf(iconName);
+      if (i < 0) return c;
+      drawIconGlyph(ctx, PROMPT_ICON_GLYPH[iconName], row.x + i * row.size * 1.55, row.y, row.size / 2, row.badge, row.color);
+      return c;
+    }
+
+    /* ---------- PSD export for prompt designs ---------- */
+    function xmlEscape(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function buildXmpPacket(meta) {
+      const subjects = (meta.keywords || []).map(k => `      <rdf:li>${xmlEscape(k)}</rdf:li>`).join('\n');
+      return '<x:xmpmeta xmlns:x="adobe:ns:meta/">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">\n   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(meta.title) + '</rdf:li></rdf:Alt></dc:title>\n   <dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(meta.description) + '</rdf:li></rdf:Alt></dc:description>\n   <dc:subject><rdf:Bag>\n' + subjects + '\n   </rdf:Bag></dc:subject>\n  </rdf:Description>\n </rdf:RDF>\n</x:xmpmeta>';
+    }
+    function buildPromptPsdBytes() {
+      const W = state.width, H = state.height;
+      const spec = state.promptSpec;
+      const byId = {};
+      state.layers.forEach(l => { byId[l.id] = l; });
+      const typoGroup = { name: 'Typography', opened: true, blendMode: 'normal', opacity: (byId.typography.opacity == null ? 100 : byId.typography.opacity) / 100, hidden: !byId.typography.visible, children: [] };
+      for (const p of promptTextParts(W, H)) {
+        typoGroup.children.push({
+          name: p.name,
+          canvas: renderPromptPartCanvas(p.id, W, H),
+          blendMode: 'normal', opacity: 1, hidden: false,
+          text: {
+            text: p.text,
+            font: { name: p.fontName },
+            fontSize: p.size,
+            fillColor: hexToRgb(p.colorHex),
+            paragraphStyle: { justification: p.align },
+            transform: [1, 0, 0, 1, p.x, p.anchorY]
+          }
+        });
+      }
+      const children = [agLayerFor(byId.background, W, H)];
+      if (spec.shapes.length) {
+        children.push({
+          name: 'Shapes', opened: true, blendMode: 'normal',
+          opacity: (byId.structure.opacity == null ? 100 : byId.structure.opacity) / 100, hidden: !byId.structure.visible,
+          children: spec.shapes.map((s, i) => Object.assign({
+            name: 'Shape ' + (i + 1) + ' - ' + s.type,
+            canvas: renderPromptShapeCanvas(i, W, H),
+            blendMode: 'normal', opacity: s.opacity == null ? 1 : s.opacity, hidden: false
+          }, promptShapeVectorFields(s, W, H)))
+        });
+      } else {
+        children.push(agLayerFor(byId.structure, W, H));
+      }
+      if (spec.photoSlot) children.push(agLayerFor(byId.artwork, W, H));
+      if (spec.iconRow) {
+        children.push({
+          name: 'Icons', opened: true, blendMode: 'normal',
+          opacity: (byId.typography.opacity == null ? 100 : byId.typography.opacity) / 100, hidden: !byId.typography.visible,
+          children: spec.iconRow.icons.map(nm => ({
+            name: 'Icon - ' + (PROMPT_ICON_NAMES[nm] || nm),
+            canvas: renderPromptIconCanvas(nm, W, H),
+            blendMode: 'normal', opacity: 1, hidden: false
+          }))
+        });
+      }
+      children.push(typoGroup);
+      children.push(agLayerFor(byId.lights, W, H));
+      const imageResources = { resolutionInfo: { horizontalResolution: state.dpi, horizontalResolutionUnit: 'PPI', widthUnit: 'Inches', verticalResolution: state.dpi, verticalResolutionUnit: 'PPI', heightUnit: 'Inches' } };
+      if (state.promptMeta && (state.promptMeta.title || state.promptMeta.keywords)) {
+        try { imageResources.xmpMetadata = buildXmpPacket(state.promptMeta); } catch (e) { /* metadata is best-effort */ }
+      }
+      const psd = { width: W, height: H, canvas: buildMergedCompositeCanvas(W, H), imageResources, children };
+      return window.agPsd.writePsdUint8Array(psd, { generateThumbnail: true });
+    }
+
+    /* ---------- QC read-back loop ---------- */
+    function qcWalkLayers(node, out) {
+      out = out || [];
+      const kids = (node && node.children) || [];
+      for (const ch of kids) {
+        if (ch.children && ch.children.length) qcWalkLayers(ch, out);
+        else out.push(ch);
+      }
+      return out;
+    }
+    function runPromptQc(bytes) {
+      const checks = [];
+      const spec = state.promptSpec;
+      let psd = null;
+      try { psd = window.agPsd.readPsd(bytes, { skipLayerImageData: true, skipThumbnail: true }); }
+      catch (e) { checks.push({ label: 'PSD parses on read-back', pass: false, detail: e.message }); return { pass: false, checks }; }
+      checks.push({ label: 'PSD parses on read-back', pass: !!psd, detail: psd ? (bytes.length + ' bytes') : 'read returned nothing' });
+      if (!psd) return { pass: false, checks };
+      checks.push({ label: 'Dimensions match the chosen canvas', pass: psd.width === state.width && psd.height === state.height, detail: psd.width + '×' + psd.height + ' vs ' + state.width + '×' + state.height });
+      const leaves = qcWalkLayers(psd, []);
+      checks.push({ label: 'Multiple independent layers exist', pass: leaves.length >= 4, detail: leaves.length + ' leaf layers' });
+      const textLayers = leaves.filter(l => l.text && typeof l.text.text === 'string' && l.text.text.trim());
+      const norm = s => String(s || '').replace(/\r/g, '\n').split('\n').map(x => x.trim()).filter(Boolean).join('|').toLowerCase();
+      const found = new Set(textLayers.map(l => norm(l.text.text)));
+      const expected = promptTextParts(state.width, state.height).map(p => norm(p.text));
+      const missing = expected.filter(e => e && !found.has(e));
+      checks.push({ label: 'Text layers are genuine editable text layers', pass: textLayers.length >= 1 && missing.length === 0, detail: textLayers.length + ' text layers' + (missing.length ? ('; missing: ' + missing.slice(0, 2).join(' ; ')) : '') });
+      if (spec && spec.photoSlot) {
+        const photoLayer = leaves.find(l => l.name === PROMPT_LAYER_NAMES.artwork);
+        checks.push({ label: 'Photo is its own replaceable image layer', pass: !!photoLayer, detail: photoLayer ? photoLayer.name : 'photo layer not found' });
+      }
+      let compositeDetail = 'composite not present in read-back';
+      let compositePass = false;
+      try {
+        if (psd.canvas) {
+          const a = document.createElement('canvas'); a.width = 24; a.height = 24;
+          a.getContext('2d').drawImage(psd.canvas, 0, 0, 24, 24);
+          const b = document.createElement('canvas'); b.width = 24; b.height = 24;
+          b.getContext('2d').drawImage(previewCanvas, 0, 0, 24, 24);
+          const da = a.getContext('2d').getImageData(0, 0, 24, 24).data;
+          const db = b.getContext('2d').getImageData(0, 0, 24, 24).data;
+          let sum = 0;
+          for (let i = 0; i < da.length; i += 4) sum += Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
+          const mean = sum / (24 * 24 * 3);
+          compositePass = mean < 12;
+          compositeDetail = 'mean abs diff ' + mean.toFixed(2) + ' (threshold 12)';
+        }
+      } catch (e) { compositeDetail = e.message; }
+      checks.push({ label: 'Rendered preview matches the PSD composite', pass: compositePass, detail: compositeDetail });
+      return { pass: checks.every(c => c.pass), checks };
+    }
+
+    /* ---------- AI metadata ---------- */
+    function renderPromptMetaDesk() {
+      const box = document.getElementById('deskMetaBox');
+      if (!box) return;
+      const m = state.promptMeta;
+      if (m) {
+        box.innerHTML = '<strong>' + escapeHtml(m.title || '') + '</strong><br />' + escapeHtml(m.description || '') +
+          '<br /><em>' + (m.keywords ? m.keywords.length : 0) + ' keywords:</em> ' + escapeHtml((m.keywords || []).slice(0, 14).join(', ')) + ((m.keywords || []).length > 14 ? '…' : '') +
+          '<br />Category: ' + escapeHtml(m.category || '—') + ' · Embedded as XMP in the .PSD and saved with the project.';
+      } else if (state.promptMetaError) {
+        box.textContent = 'AI metadata generation failed: ' + state.promptMetaError + ' The design itself is unaffected.';
+      } else {
+        box.textContent = 'No AI metadata yet — create a design in ✦ Prompt mode (or ⚡ One-Prompt) and the title, description and keywords are generated automatically.';
+      }
+    }
+    async function generatePromptMeta(spec, promptText) {
+      state.promptMetaError = '';
+      try {
+        const texts = spec.texts.map(t => t.lines.join(' ')).join(' | ');
+        const colors = [...new Set([spec.background.type === 'solid' ? spec.background.color : spec.background.stops.join('/'), ...spec.shapes.map(s => s.color)])].slice(0, 6).join(', ');
+        const ask = [
+          'Write stock-marketplace metadata for a layered PSD design template. Return ONLY a JSON object:',
+          '{"title":"...","description":"...","keywords":["..."],"category":"..."}',
+          'Rules: title at most 70 characters, SEO-friendly, describing the design (not the business). Description about 25 words, professional, describing what the template is and that text/photo layers are editable. keywords: EXACTLY 45 relevant single words or short phrases a buyer would search. category: one suggested stock category path like "Business / Corporate". NEVER claim guaranteed approval, sales or earnings. No brand names.',
+          'Design category: ' + (PROMPT_MODULES[spec.category] ? PROMPT_MODULES[spec.category].label : spec.category) + '. Canvas: ' + spec.canvas.w + 'x' + spec.canvas.h + '. Design texts: ' + texts + '. Palette: ' + colors + '. Original user prompt: "' + promptText + '"'
+        ].join('\n');
+        const text = await callGeminiTextModel(ask, 45000);
+        const parsed = parseLayoutJson(text);
+        const title = String(parsed.title || '').slice(0, 100);
+        const description = String(parsed.description || '');
+        let keywords = Array.isArray(parsed.keywords) ? parsed.keywords.map(k => String(k).trim()).filter(Boolean) : [];
+        keywords = [...new Set(keywords)];
+        if (keywords.length > 45) keywords = keywords.slice(0, 45);
+        if (keywords.length < 45) {
+          const pool = (promptText + ' ' + texts + ' ' + (PROMPT_MODULES[spec.category] ? PROMPT_MODULES[spec.category].label : '') + ' template design poster banner editable layered psd').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+          for (const w of pool) { if (keywords.length >= 45) break; if (!keywords.includes(w)) keywords.push(w); }
+        }
+        state.promptMeta = { title, description, keywords, category: String(parsed.category || ''), source: 'Gemini text model (' + PROMPT_TEXT_MODEL + ')' };
+      } catch (e) {
+        state.promptMetaError = e.message || String(e);
+      }
+      renderPromptMetaDesk();
+    }
+
+    /* ---------- AI photo (single attempt, never faked) ---------- */
+    async function tryAiPhotoOnce(promptText) {
+      const apiKey = apiKeyInput.value.trim();
+      let candidate = (state.discoveredModels || []).find(m => m.isDedicatedImage);
+      if (!candidate) candidate = { id: 'gemini-2.5-flash-image', method: 'generateContent' };
+      try {
+        const photoPrompt = 'Professional photo for a design layout, matching this brief: ' + promptText + '. Photorealistic, clean composition, no text, no watermark, no logos.';
+        const dataUrl = candidate.method === 'predict'
+          ? await callImagenPredict(candidate.id, apiKey, photoPrompt)
+          : await callGeminiGenerateContent(candidate.id, apiKey, photoPrompt);
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error('Generated image could not be loaded.'));
+          im.src = dataUrl;
+        });
+        state.photoImage = img;
+        state.promptPhotoNote = '';
+        renderCompositePreview();
+        refreshExportDesk();
+        return ' AI photo generated and placed into the photo slot.';
+      } catch (e) {
+        state.promptPhotoNote = (e && e.message) || 'Image generation unavailable.';
+        return ' AI photo unavailable on this key (' + state.promptPhotoNote + ') — the photo slot is left empty for Upload Image.';
+      }
+    }
+
+    /* ---------- create / refine flows ---------- */
+    function applyPromptSpec(spec) {
+      state.promptSpec = spec;
+      state.promptCategory = spec.category || '';
+      state.width = spec.canvas.w;
+      state.height = spec.canvas.h;
+      if (PRINT_CANVAS_IDS.includes(spec.canvas.id)) {
+        state.dpi = 300;
+        const ds = document.getElementById('dpiSelect');
+        if (ds) ds.value = '300';
+      }
+      syncCanvasUi();
+      renderCompositePreview();
+      refreshExportDesk();
+      renderPromptMetaDesk();
+      const lbl = document.getElementById('autoPickLabel');
+      if (lbl) lbl.textContent = 'Prompt Layout → ' + (PROMPT_MODULES[spec.category] ? PROMPT_MODULES[spec.category].label : spec.category) + ' · ' + spec.canvas.w + '×' + spec.canvas.h + (PRINT_CANVAS_IDS.includes(spec.canvas.id) ? ' · 300 DPI' : '') + ' · ' + countSpecElements(spec) + ' elements';
+      const dt = document.getElementById('docTab');
+      if (dt) dt.textContent = 'PSD-Studio-Pro • prompt • ' + spec.canvas.w + '×' + spec.canvas.h;
+    }
+    async function createPromptDesign(progress) {
+      const say = t => { if (progress) progress(t); else setStatus(t, 'info'); };
+      const apiKey = apiKeyInput.value.trim();
+      const promptText = document.getElementById('promptInput').value.trim();
+      if (!promptText) { setStatus('Please enter a prompt before generating.', 'warning'); return { ok: false, error: 'empty prompt' }; }
+      state.prompt = promptText;
+      if (!apiKey) {
+        setStatus('Add a valid API key in Settings to create a layout from a prompt — prompt-created layouts need the Gemini text model. Nothing was rendered.', 'error');
+        setSourceBadge('Add API Key in Settings', false);
+        return { ok: false, error: 'no key' };
+      }
+      if (state.lastVerifiedKey !== apiKey) {
+        say('Verifying API key…');
+        await verifyAndDiscoverKey(apiKey, true);
+        if (state.lastVerifiedKey !== apiKey) {
+          setStatus('Your API key could not be verified — open Settings and tap Test Key to see the exact message from Google. Nothing was rendered.', 'error');
+          return { ok: false, error: 'key not verified' };
+        }
+      }
+      const directives = [
+        'Balanced composition: clear focal zone, headline in the upper half, supporting content below, generous margins.',
+        'Asymmetric composition: the photo slot or main shape block sits on ONE side and the text block on the other side; offset the headline; use a diagonal or corner accent shape.',
+        'Bold typographic composition: oversized headline dominating the canvas, minimal shapes (colour blocking only), small supporting lines and contact details at the edges.'
+      ];
+      const specs = [];
+      let lastErr = null;
+      for (let i = 0; i < directives.length; i++) {
+        say('AI is designing variation ' + (i + 1) + ' of 3…');
+        try {
+          const spec = await requestLayoutSpec(promptText, directives[i]);
+          spec.createdFrom = promptText;
+          specs.push(spec);
+        } catch (e) { lastErr = e; }
+      }
+      if (!specs.length) {
+        setStatus('Prompt layout failed: ' + (lastErr ? lastErr.message : 'unknown error') + ' Nothing was rendered — no fixed template was substituted.', 'error');
+        setSourceBadge('Prompt Layout Failed', false);
+        return { ok: false, error: lastErr ? lastErr.message : 'failed' };
+      }
+      state.promptSpecs = specs;
+      state.promptSpecIndex = 0;
+      state.promptUndoSpec = null;
+      const undoBtn = document.getElementById('undoPromptBtn');
+      if (undoBtn) undoBtn.style.display = 'none';
+      applyPromptSpec(specs[0]);
+      renderVariationRow();
+      let photoNote = '';
+      if (specs[0].photoSlot && !state.photoImage) {
+        say('Trying AI photo generation (one attempt)…');
+        photoNote = await tryAiPhotoOnce(promptText);
+      }
+      say('AI is writing the title, description & keywords…');
+      await generatePromptMeta(specs[0], promptText);
+      setSourceBadge('Prompt-created layout', true);
+      setStatus('Prompt-created layout ready — ' + (PROMPT_MODULES[specs[0].category] ? PROMPT_MODULES[specs[0].category].label : specs[0].category) + ' · ' + specs[0].canvas.w + '×' + specs[0].canvas.h + ' · ' + countSpecElements(specs[0]) + ' elements · ' + specs.length + ' variation(s) below the canvas.' + photoNote, 'success');
+      return { ok: true, photoNote };
+    }
+    async function handlePromptCreate() {
+      const btn = generateAiBtn, txt = generateBtnText;
+      btn.disabled = true;
+      txt.innerHTML = '<span class="spinner"></span> Creating layout…';
+      try { await createPromptDesign(null); }
+      finally { btn.disabled = false; txt.textContent = 'Generate Design'; }
+    }
+    async function handlePromptRefine() {
+      if (!state.promptSpec) { handlePromptCreate(); return; }
+      const instruction = document.getElementById('promptInput').value.trim();
+      if (!instruction) { setStatus('Type a refine instruction in the prompt box (e.g. "make the headline bigger and move the photo to the right"), then tap Refine.', 'warning'); return; }
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) { setStatus('Add a valid API key in Settings to refine with AI.', 'error'); return; }
+      if (state.lastVerifiedKey !== apiKey) {
+        await verifyAndDiscoverKey(apiKey, true);
+        if (state.lastVerifiedKey !== apiKey) { setStatus('Your API key could not be verified — see Settings → Test Key.', 'error'); return; }
+      }
+      const btn = document.getElementById('instantRenderBtn');
+      const old = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Refining with AI…';
+      try {
+        const spec = await requestRefinedSpec(state.promptSpec, instruction);
+        state.promptUndoSpec = JSON.parse(JSON.stringify(state.promptSpec));
+        if (state.promptSpecs[state.promptSpecIndex]) state.promptSpecs[state.promptSpecIndex] = spec;
+        applyPromptSpec(spec);
+        renderVariationRow();
+        const undoBtn = document.getElementById('undoPromptBtn');
+        if (undoBtn) undoBtn.style.display = '';
+        await generatePromptMeta(spec, spec.createdFrom || instruction);
+        setSourceBadge('Prompt-created layout', true);
+        setStatus('Refined with AI — the layout spec was updated. Tap ↩ Undo to revert one step.', 'success');
+      } catch (e) {
+        setStatus('Refine failed: ' + e.message + ' The design is unchanged.', 'error');
+      } finally { btn.disabled = false; btn.textContent = old; }
+    }
+    document.getElementById('undoPromptBtn').addEventListener('click', () => {
+      if (!state.promptUndoSpec) return;
+      const spec = state.promptUndoSpec;
+      state.promptUndoSpec = null;
+      if (state.promptSpecs[state.promptSpecIndex]) state.promptSpecs[state.promptSpecIndex] = spec;
+      applyPromptSpec(spec);
+      renderVariationRow();
+      document.getElementById('undoPromptBtn').style.display = 'none';
+      setStatus('Undo applied — previous layout restored.', 'success');
+    });
+
+    /* ---------- variations ---------- */
+    function renderSpecThumb(spec, tw) {
+      const c = document.createElement('canvas');
+      const th = Math.max(24, Math.round(tw * spec.canvas.h / spec.canvas.w));
+      c.width = tw; c.height = th;
+      const ctx = c.getContext('2d');
+      if (spec.canvas.w * spec.canvas.h > 4000000) {
+        ctx.fillStyle = promptBgGradient(ctx, tw, th, spec.background);
+        ctx.fillRect(0, 0, tw, th);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.font = '700 13px Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText((PROMPT_MODULES[spec.category] ? PROMPT_MODULES[spec.category].label : spec.category), tw / 2, th / 2);
+        return c;
+      }
+      const savedSpec = state.promptSpec, savedW = state.width, savedH = state.height;
+      state.promptSpec = spec; state.width = spec.canvas.w; state.height = spec.canvas.h;
+      const full = buildMergedCompositeCanvas(spec.canvas.w, spec.canvas.h);
+      state.promptSpec = savedSpec; state.width = savedW; state.height = savedH;
+      ctx.drawImage(full, 0, 0, tw, th);
+      return c;
+    }
+    function renderVariationRow() {
+      const row = document.getElementById('variationRow');
+      if (!row) return;
+      row.innerHTML = '';
+      if (!isPromptMode() || !state.promptSpecs || state.promptSpecs.length < 2) { row.classList.remove('show'); return; }
+      const label = document.createElement('span');
+      label.className = 'variation-label';
+      label.textContent = 'Variations:';
+      row.appendChild(label);
+      state.promptSpecs.forEach((spec, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'var-thumb' + (i === state.promptSpecIndex ? ' active' : '');
+        btn.title = 'Variation ' + (i + 1) + ' — ' + (PROMPT_MODULES[spec.category] ? PROMPT_MODULES[spec.category].label : spec.category) + ' ' + spec.canvas.w + '×' + spec.canvas.h;
+        btn.appendChild(renderSpecThumb(spec, 92));
+        const cap = document.createElement('span');
+        cap.textContent = 'V' + (i + 1);
+        btn.appendChild(cap);
+        btn.addEventListener('click', () => {
+          state.promptSpecIndex = i;
+          state.promptUndoSpec = null;
+          const ub = document.getElementById('undoPromptBtn');
+          if (ub) ub.style.display = 'none';
+          applyPromptSpec(spec);
+          renderVariationRow();
+          setStatus('Variation ' + (i + 1) + ' applied — ' + spec.canvas.w + '×' + spec.canvas.h + ', ' + countSpecElements(spec) + ' elements.', 'success');
+        });
+        row.appendChild(btn);
+      });
+      row.classList.add('show');
+    }
+
+    /* ---------- One-Prompt mode ---------- */
+    function opProgress(show, text) {
+      const box = document.getElementById('opProgress');
+      if (box) box.classList.toggle('show', !!show);
+      const t = document.getElementById('opProgressText');
+      if (t && text) t.textContent = text;
+    }
+    function savePromptProjectAuto() {
+      try {
+        const name = 'One-Prompt — ' + (PROMPT_MODULES[state.promptCategory] ? PROMPT_MODULES[state.promptCategory].label : 'Design') + ' — ' + new Date().toLocaleTimeString();
+        const rec = {
+          v: 1, savedAt: Date.now(), mode: state.mode, width: state.width, height: state.height,
+          headline: state.headline, subheadline: state.subheadline, accentColor: state.accentColor,
+          prompt: state.prompt, seed: state.seed, dpi: state.dpi, bgStyle: state.bgStyle, fileNameBase: state.fileNameBase,
+          layers: state.layers.map(l => ({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity })),
+          artwork: null, photo: null,
+          kicker: state.kicker, servicesText: state.servicesText, phone: state.phone, website: state.website,
+          logoText: state.logoText, offerText: state.offerText, textTouched: state.textTouched,
+          promptSpec: state.promptSpec || null, promptSpecs: state.promptSpecs || [], promptSpecIndex: state.promptSpecIndex || 0,
+          promptMeta: state.promptMeta || null, promptCategory: state.promptCategory || ''
+        };
+        const all = loadProjects();
+        all[name] = rec;
+        localStorage.setItem(PROJECTS_KEY, JSON.stringify(all));
+        renderProjList();
+        return name;
+      } catch (e) { return null; }
+    }
+    async function handleOnePromptGenerate() {
+      const text = document.getElementById('opPromptInput').value.trim();
+      if (!text) { setStatus('Type what you want in the One-Prompt box first.', 'warning'); return; }
+      document.getElementById('promptInput').value = text;
+      selectTemplateMode('prompt');
+      const btn = document.getElementById('opGenerateBtn');
+      btn.disabled = true;
+      const resultBox = document.getElementById('opResult');
+      resultBox.classList.remove('show');
+      opProgress(true, 'Starting…');
+      let res = null, qc = null, attempt = 0;
+      while (attempt <= 2) {
+        res = await createPromptDesign(t => opProgress(true, t));
+        if (!res.ok) break;
+        opProgress(true, 'Building the PSD and reading it back for QC…');
+        try {
+          const bytes = buildCommercialPsdBytes();
+          state.promptPackBytes = bytes;
+          qc = runPromptQc(bytes);
+        } catch (e) {
+          qc = { pass: false, checks: [{ label: 'PSD build', pass: false, detail: e.message }] };
+        }
+        state.promptQc = qc;
+        if (qc.pass) break;
+        attempt++;
+        if (attempt <= 2) opProgress(true, 'QC found problems (' + qc.checks.filter(c => !c.pass).map(c => c.label).join('; ') + ') — regenerating, attempt ' + (attempt + 1) + ' of 3…');
+      }
+      opProgress(false);
+      btn.disabled = false;
+      if (res && res.ok) {
+        const img = document.getElementById('opPreview');
+        img.src = previewCanvas.toDataURL('image/png');
+        document.getElementById('opDesignLine').textContent = (PROMPT_MODULES[state.promptCategory] ? PROMPT_MODULES[state.promptCategory].label : state.promptCategory) + ' · ' + state.width + '×' + state.height + ' px · ' + state.dpi + ' DPI · ' + countSpecElements(state.promptSpec) + ' elements · Prompt-created layout';
+        const qcLine = document.getElementById('opQcLine');
+        if (qc && qc.pass) {
+          qcLine.textContent = '✓ QC passed — ' + qc.checks.map(c => c.label).join(' · ');
+          qcLine.className = 'op-qc pass';
+        } else if (qc) {
+          qcLine.textContent = 'QC FAILED after regeneration attempts — ' + qc.checks.filter(c => !c.pass).map(c => c.label + ' (' + (c.detail || '') + ')').join('; ') + '. The downloads below are the last generated design; check it before use.';
+          qcLine.className = 'op-qc fail';
+        }
+        const note = document.getElementById('opPhotoNote');
+        if (state.promptSpec && state.promptSpec.photoSlot) {
+          note.textContent = state.photoImage ? 'AI photo was placed into the photo slot. You can replace it any time with Upload Image in the Studio.' : ('Photo slot: ' + (state.promptPhotoNote ? ('AI photo unavailable — ' + state.promptPhotoNote + ' ') : '') + 'Upload your photo in the Studio (Create → Upload Image) — it lands on its own replaceable layer.');
+          note.style.display = '';
+        } else { note.style.display = 'none'; }
+        resultBox.classList.add('show');
+        savePromptProjectAuto();
+      }
+    }
+    document.getElementById('opGenerateBtn').addEventListener('click', handleOnePromptGenerate);
+    document.getElementById('opOpenStudioBtn').addEventListener('click', () => switchView('create'));
+    document.getElementById('opDownloadPsdBtn').addEventListener('click', () => {
+      try {
+        const bytes = state.promptPackBytes || buildCommercialPsdBytes();
+        downloadBlob(new Blob([bytes], { type: 'application/octet-stream' }), psdFileName());
+        setStatus('Downloaded the layered .PSD (QC-verified bytes from the One-Prompt run).', 'success');
+      } catch (e) { setStatus('PSD download failed: ' + e.message, 'error'); }
+    });
+    document.getElementById('opDownloadPreviewBtn').addEventListener('click', () => {
+      previewCanvas.toBlob(blob => {
+        if (!blob) { setStatus('Preview export failed.', 'error'); return; }
+        downloadBlob(blob, (state.fileNameBase || 'prompt-design') + '-preview.png');
+      }, 'image/png');
+    });
+    document.getElementById('opDownloadMetaBtn').addEventListener('click', () => {
+      if (!state.promptMeta) { setStatus('Metadata is not ready yet — it is generated automatically with each prompt design.', 'warning'); return; }
+      const pack = {
+        title: state.promptMeta.title, description: state.promptMeta.description,
+        keywords: state.promptMeta.keywords, category: state.promptMeta.category,
+        canvas: state.width + 'x' + state.height, dpi: state.dpi, format: 'Layered PSD (RGB)',
+        source: 'PSD Studio Pro v4 — prompt-created layout',
+        note: 'Original AI-generated design. No brand logos, no watermarks, no third-party assets. Stock acceptance is never guaranteed.'
+      };
+      downloadBlob(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }), (state.fileNameBase || 'prompt-design') + '-metadata.json');
+      setStatus('Downloaded the metadata pack (title, description, ' + (state.promptMeta.keywords || []).length + ' keywords, category). The same metadata is embedded as XMP inside the .PSD.', 'success');
+    });
+    /* ---------- module picker (data-driven from the registry) ---------- */
+    function renderModuleGrid() {
+      const grid = document.getElementById('opModuleGrid');
+      if (!grid) return;
+      const f = (document.getElementById('opModuleSearch').value || '').toLowerCase().trim();
+      grid.innerHTML = '';
+      let shown = 0;
+      for (const [id, m] of Object.entries(PROMPT_MODULES)) {
+        if (f && !(m.label.toLowerCase().includes(f) || (m.keywords || []).some(k => k.includes(f)))) continue;
+        shown++;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'op-mod' + (state.promptModule === id ? ' active' : '');
+        b.textContent = m.label;
+        b.addEventListener('click', () => {
+          state.promptModule = id;
+          document.getElementById('opModuleName').textContent = m.label;
+          document.getElementById('opAutoChip').classList.remove('active');
+          renderModuleGrid();
+        });
+        grid.appendChild(b);
+      }
+      if (!shown) {
+        const s = document.createElement('span');
+        s.className = 'op-note';
+        s.textContent = 'No module matches that search.';
+        grid.appendChild(s);
+      }
+    }
+    document.getElementById('opAutoChip').addEventListener('click', () => {
+      state.promptModule = 'auto';
+      document.getElementById('opModuleName').textContent = 'Auto — AI detects the category';
+      document.getElementById('opAutoChip').classList.add('active');
+      renderModuleGrid();
+    });
+    document.getElementById('opModuleBtn').addEventListener('click', () => {
+      const panel = document.getElementById('opModulePanel');
+      const open = panel.style.display !== 'none';
+      panel.style.display = open ? 'none' : '';
+      document.getElementById('opModuleBtn').textContent = open ? 'All Modules ▾' : 'All Modules ▴';
+      if (!open) renderModuleGrid();
+    });
+    document.getElementById('opModuleSearch').addEventListener('input', renderModuleGrid);
+    renderModuleGrid();
+    document.getElementById('opSizeSelect').addEventListener('change', e => {
+      state.promptSizeOverride = e.target.value || '';
+    });
+
+    /* ---------- Export desk: .PSDT + metadata box ---------- */
+    document.getElementById('deskDownloadPsdtBtn').addEventListener('click', () => {
+      try {
+        if (!window.agPsd) { document.getElementById('deskDownloadPsdBtn').click(); return; }
+        const bytes = buildCommercialPsdBytes();
+        let note = '';
+        if (isPromptMode() && state.promptSpec) {
+          try {
+            const qc = runPromptQc(bytes);
+            note = qc.pass ? ' QC read-back: PASSED (' + qc.checks.filter(c => c.pass).length + '/' + qc.checks.length + ').' : ' QC read-back: FAILED — ' + qc.checks.filter(c => !c.pass).map(c => c.label).join('; ') + '.';
+          } catch (e) { note = ' QC read-back error: ' + e.message; }
+        }
+        downloadBlob(new Blob([bytes], { type: 'application/octet-stream' }), psdFileName().replace(/\.psd$/i, '.psdt'));
+        const msg = 'Downloaded .PSDT template — the same layered file as the .PSD (Photoshop opens .psdt as an untitled copy, protecting the template).' + note;
+        setStatus(msg, 'success');
+        const ds = document.getElementById('deskStatus');
+        if (ds) { ds.textContent = msg; ds.className = 'status-banner success'; }
+      } catch (e) { setStatus('PSDT download failed: ' + e.message, 'error'); }
+    });
+    renderPromptMetaDesk();
+    switchView('oneprompt');
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function promptShapeVectorFields(s, W, H) {
+      const fields = {};
+      try {
+        const hex = s.color.replace('#', '');
+        const rgb = { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16) };
+        fields.vectorFill = { type: 'color', color: rgb };
+        const K = 0.5522847498;
+        const cornerKnot = (x, y) => ({ linked: true, points: [x, y, x, y, x, y] });
+        let knots = null;
+        if (s.type === 'ellipse') {
+          const cx = s.x + s.w / 2, cy = s.y + s.h / 2, rx = Math.abs(s.w / 2), ry = Math.abs(s.h / 2);
+          knots = [
+            { linked: true, points: [cx + rx, cy - ry * K, cx + rx, cy, cx + rx, cy + ry * K] },
+            { linked: true, points: [cx + rx * K, cy + ry, cx, cy + ry, cx - rx * K, cy + ry] },
+            { linked: true, points: [cx - rx, cy + ry * K, cx - rx, cy, cx - rx, cy - ry * K] },
+            { linked: true, points: [cx - rx * K, cy - ry, cx, cy - ry, cx + rx * K, cy - ry] }
+          ];
+        } else if (s.type === 'polygon' && s.points && s.points.length >= 3) {
+          knots = s.points.map(p => cornerKnot(p[0], p[1]));
+        } else {
+          const x = s.x, y = s.y, w = s.w, h = s.h, r = Math.min(s.radius || 0, w / 2, h / 2);
+          if (r > 0.5) {
+            knots = [
+              { linked: true, points: [x + r - r * K, y, x + r, y, x + r, y] },
+              { linked: true, points: [x + w - r, y, x + w - r, y, x + w - r + r * K, y] },
+              { linked: true, points: [x + w, y + r - r * K, x + w, y + r, x + w, y + r] },
+              { linked: true, points: [x + w, y + h - r, x + w, y + h - r, x + w, y + h - r + r * K] },
+              { linked: true, points: [x + w - r + r * K, y + h, x + w - r, y + h, x + w - r, y + h] },
+              { linked: true, points: [x + r, y + h, x + r, y + h, x + r - r * K, y + h] },
+              { linked: true, points: [x, y + h - r + r * K, x, y + h - r, x, y + h - r] },
+              { linked: true, points: [x, y + r, x, y + r, x, y + r - r * K] }
+            ];
+          } else {
+            knots = [cornerKnot(x, y), cornerKnot(x + w, y), cornerKnot(x + w, y + h), cornerKnot(x, y + h)];
+          }
+        }
+        if (knots) fields.vectorMask = { paths: [{ knots }] };
+        if (s.type !== 'polygon') {
+          const uv = v => ({ value: Math.round(v), units: 'Pixels' });
+          const rad = s.type === 'rect' ? Math.min(s.radius || 0, s.w / 2, s.h / 2) : 0;
+          fields.vectorOrigination = {
+            keyDescriptorList: [{
+              keyOriginType: s.type === 'ellipse' ? 2 : 1,
+              keyOriginResolution: 72,
+              keyOriginShapeBoundingBox: { top: uv(s.y), left: uv(s.x), bottom: uv(s.y + s.h), right: uv(s.x + s.w) },
+              keyOriginRRectRadii: { topLeft: uv(rad), topRight: uv(rad), bottomLeft: uv(rad), bottomRight: uv(rad) },
+              keyShapeInvalidated: true
+            }]
+          };
+        }
+      } catch (e) { /* fall back to a plain raster layer for this shape */ }
+      return fields;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
 
     bootStudio();
