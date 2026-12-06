@@ -1109,7 +1109,7 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>About</h3>
-        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.0 (One-Prompt AI PSD Generator — prompt-created layouts across 10 modules, variations, AI metadata, QC-verified output pack) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
+        <p class="panel-note"><strong>PSD Studio Pro</strong> — All-in-One Multi-Layer PSD Studio.<br />Version 4.1 (One-Prompt AI PSD Generator — prompt-created layouts across 50 modules, variations, AI metadata, QC-verified output pack, v4.1 visual-defect guards: automatic overlap + contrast repair) • PSD engine: ag-psd 34.2.4 (embedded) + built-in 8BPS fallback writer.</p>
         <button type="button" id="settingsAboutBtn" class="btn-secondary btn-sm">About PSD Export</button>
       </section>
 
@@ -29230,8 +29230,348 @@ module.exports = ZStream;
       while (total > 40 && spec.shapes.length) { spec.shapes.pop(); total = countSpecElements(spec); }
       while (total > 40 && spec.texts.length) { spec.texts.pop(); total = countSpecElements(spec); }
       if (!spec.texts.length) throw new Error('Layout contained no usable text elements.');
+      // v4.1 visual-defect guards: deterministic overlap + contrast repair.
+      // Runs for every model spec — fresh generations, all 3 variations and
+      // refine results all pass through this validator.
+      try { repairSpecVisuals(spec); } catch (e) { /* guards must never break generation */ }
       return spec;
     }
+    /* ---------- visual-defect guards (v4.1) ----------
+       Structural QC cannot see two classes of defect that show up on real
+       phones: (1) text boxes colliding with other text or crossing the edge
+       of a card/pill/bar they were not designed for, and (2) text whose
+       colour is too close to the background under it (pale gold on gold).
+       These guards measure the spec with the SAME geometry the renderer
+       uses (canvas measureText with the renderer's font stack, the same
+       line-box convention as the scale repair), repair deterministically,
+       and report what remains so the QC loop can fail honestly. */
+    let _vgCtx = null;
+    function vgMeasureCtx() {
+      if (!_vgCtx) {
+        const c = document.createElement('canvas');
+        c.width = 8; c.height = 8;
+        _vgCtx = c.getContext('2d');
+      }
+      return _vgCtx;
+    }
+    function vgTextBox(spec, t) {
+      const ctx = vgMeasureCtx();
+      ctx.font = (t.weight >= 700 ? '900 ' : '700 ') + Math.round(t.size) + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      let w = 0;
+      for (const line of t.lines) w = Math.max(w, ctx.measureText(line).width);
+      const lh = t.lineHeight || 1.25;
+      const h = t.size * (1 + (t.lines.length - 1) * lh);
+      let x0 = t.x;
+      if (t.align === 'center') x0 = t.x - w / 2;
+      else if (t.align === 'right') x0 = t.x - w;
+      const y0 = t.y - t.size / 2;
+      return { x0, y0, x1: x0 + w, y1: y0 + h, w, h };
+    }
+    function vgBoxOf(s) { return { x0: s.x, y0: s.y, x1: s.x + s.w, y1: s.y + s.h, w: s.w, h: s.h }; }
+    function vgInter(a, b) {
+      const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      return (w > 0 && h > 0) ? { w, h, area: w * h } : null;
+    }
+    function vgContains(outer, inner, eps) {
+      eps = eps || 0;
+      return inner.x0 >= outer.x0 - eps && inner.y0 >= outer.y0 - eps && inner.x1 <= outer.x1 + eps && inner.y1 <= outer.y1 + eps;
+    }
+    function vgObstacles(spec) {
+      const obs = spec.shapes.map((s, i) => ({ kind: 'shape', i, box: vgBoxOf(s) }));
+      if (spec.photoSlot) obs.push({ kind: 'photo', i: -1, box: vgBoxOf(spec.photoSlot) });
+      if (spec.iconRow) {
+        const row = spec.iconRow;
+        row.icons.forEach((nm, k) => {
+          const cx = row.x + k * row.size * 1.55, cy = row.y, r = row.size / 2;
+          obs.push({ kind: 'icon', i: k, box: { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r, w: row.size, h: row.size } });
+        });
+      }
+      return obs;
+    }
+    function vgCollisionsAmong(spec, boxes, obstacles) {
+      const W = spec.canvas.w, H = spec.canvas.h;
+      const out = [];
+      for (let a = 0; a < boxes.length; a++) {
+        for (let b = a + 1; b < boxes.length; b++) {
+          const inter = vgInter(boxes[a], boxes[b]);
+          if (inter && inter.w > 2 && inter.h > 2) out.push({ type: 'text-text', a, b, inter });
+        }
+      }
+      for (let a = 0; a < boxes.length; a++) {
+        for (const ob of obstacles) {
+          const inter = vgInter(boxes[a], ob.box);
+          if (!inter || inter.w <= 2 || inter.h <= 2) continue;
+          if (vgContains(ob.box, boxes[a], 2)) continue; // fully inside its container (list on card, label on pill): designed
+          if (ob.box.w * ob.box.h >= 0.92 * W * H) continue; // full-bleed backdrop panel: normal layering
+          if (inter.area < 0.03 * boxes[a].w * boxes[a].h) continue; // negligible graze
+          out.push({ type: 'text-' + ob.kind, a, b: ob.i, inter });
+        }
+      }
+      return out;
+    }
+    function vgCollisionsFor(spec, idx) {
+      const boxes = spec.texts.map(t => vgTextBox(spec, t));
+      return vgCollisionsAmong(spec, boxes, vgObstacles(spec)).filter(c => c.a === idx || (c.type === 'text-text' && c.b === idx));
+    }
+    /* ----- contrast ----- */
+    function vgLuminance(r, g, b) {
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    function vgContrastRatio(hexA, hexB) {
+      const A = hexToRgb(hexA), B = hexToRgb(hexB);
+      const l1 = vgLuminance(A.r, A.g, A.b), l2 = vgLuminance(B.r, B.g, B.b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+    function vgBlendHex(hexTop, alpha, hexBottom) {
+      const T = hexToRgb(hexTop), B = hexToRgb(hexBottom);
+      const m = v => Math.max(0, Math.min(255, Math.round(v)));
+      const h2 = v => v.toString(16).padStart(2, '0');
+      return '#' + h2(m(T.r * alpha + B.r * (1 - alpha))) + h2(m(T.g * alpha + B.g * (1 - alpha))) + h2(m(T.b * alpha + B.b * (1 - alpha)));
+    }
+    function vgGradientColorAt(spec, x, y) {
+      const bg = spec.background, W = spec.canvas.w, H = spec.canvas.h;
+      const rad = (bg.angle || 135) * Math.PI / 180;
+      const cx = W / 2, cy = H / 2;
+      const len = Math.abs(W * Math.cos(rad)) + Math.abs(H * Math.sin(rad));
+      const x0 = cx - Math.cos(rad) * len / 2, y0 = cy - Math.sin(rad) * len / 2;
+      let t = len ? ((x - x0) * Math.cos(rad) + (y - y0) * Math.sin(rad)) / len : 0;
+      t = Math.min(1, Math.max(0, t));
+      const stops = bg.stops;
+      if (stops.length === 1) return stops[0];
+      const pos = t * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(pos));
+      return vgBlendHex(stops[i + 1], pos - i, stops[i]);
+    }
+    function vgBackgroundUnder(spec, box) {
+      const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
+      const bgBase = spec.background.type === 'gradient' ? vgGradientColorAt(spec, cx, cy) : spec.background.color;
+      for (let i = spec.shapes.length - 1; i >= 0; i--) {
+        const s = spec.shapes[i];
+        if (cx < s.x || cx > s.x + s.w || cy < s.y || cy > s.y + s.h) continue;
+        if (s.type === 'ellipse') {
+          const dx = (cx - (s.x + s.w / 2)) / Math.max(1, s.w / 2), dy = (cy - (s.y + s.h / 2)) / Math.max(1, s.h / 2);
+          if (dx * dx + dy * dy > 1) continue;
+        }
+        const op = s.opacity == null ? 1 : s.opacity;
+        return op >= 0.98 ? s.color : vgBlendHex(s.color, op, bgBase);
+      }
+      if (spec.photoSlot && cx >= spec.photoSlot.x && cx <= spec.photoSlot.x + spec.photoSlot.w && cy >= spec.photoSlot.y && cy <= spec.photoSlot.y + spec.photoSlot.h) {
+        if (typeof state !== 'undefined' && state.photoImage) return null; // real photo: luminance unknowable — skip honestly
+        return '#1e2836'; // empty-slot placeholder gradient midpoint (#2a3546 → #131a26)
+      }
+      return bgBase;
+    }
+    function vgContrastFor(spec, t, box) {
+      const bgHex = vgBackgroundUnder(spec, box);
+      if (!bgHex) return null;
+      const large = t.size >= Math.max(40, 0.04 * Math.min(spec.canvas.w, spec.canvas.h));
+      const threshold = large ? 3.0 : 4.0;
+      return { ratio: vgContrastRatio(t.color, bgHex), threshold, bgHex };
+    }
+    function vgHexToHsl(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const R = r / 255, G = g / 255, B = b / 255;
+      const mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+      let h = 0;
+      const l = (mx + mn) / 2, d = mx - mn;
+      const s = d === 0 ? 0 : (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn));
+      if (d !== 0) {
+        if (mx === R) h = ((G - B) / d + (G < B ? 6 : 0)) / 6;
+        else if (mx === G) h = ((B - R) / d + 2) / 6;
+        else h = ((R - G) / d + 4) / 6;
+      }
+      return { h, s, l };
+    }
+    function vgHslToHex(h, s, l) {
+      const f = n => {
+        const k = (n + h * 12) % 12;
+        const a = s * Math.min(l, 1 - l);
+        return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+      };
+      const h2 = v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+      return '#' + h2(f(0)) + h2(f(8)) + h2(f(4));
+    }
+    function vgFixContrastColor(fgHex, bgHex, threshold) {
+      const target = threshold + 0.2;
+      if (vgContrastRatio(fgHex, bgHex) >= target) return fgHex;
+      const toBlack = vgContrastRatio('#000000', bgHex) >= vgContrastRatio('#ffffff', bgHex);
+      const hsl = vgHexToHsl(fgHex);
+      let l = hsl.l;
+      for (let step = 0; step < 30; step++) {
+        l += toBlack ? -0.035 : 0.035;
+        if (l < 0 || l > 1) break;
+        const cand = vgHslToHex(hsl.h, hsl.s, Math.min(1, Math.max(0, l)));
+        if (vgContrastRatio(cand, bgHex) >= target) return cand;
+      }
+      const end = toBlack ? '#000000' : '#ffffff';
+      return vgContrastRatio(end, bgHex) >= threshold ? end : null;
+    }
+    function analyzeSpecVisuals(spec) {
+      const boxes = spec.texts.map(t => vgTextBox(spec, t));
+      const collisions = vgCollisionsAmong(spec, boxes, vgObstacles(spec));
+      const contrastIssues = [];
+      spec.texts.forEach((t, i) => {
+        const res = vgContrastFor(spec, t, boxes[i]);
+        if (res && res.ratio < res.threshold) contrastIssues.push({ i, ratio: Math.round(res.ratio * 100) / 100, threshold: res.threshold, bg: res.bgHex, color: t.color });
+      });
+      return { collisions, contrastIssues, textBoxes: boxes };
+    }
+    /* ----- overlap repair ----- */
+    function vgClampTextIntoCanvas(spec, t) {
+      const box = vgTextBox(spec, t);
+      let dx = 0, dy = 0;
+      if (box.x0 < 0) dx = -box.x0;
+      else if (box.x1 > spec.canvas.w) dx = spec.canvas.w - box.x1;
+      if (box.y0 < 0) dy = -box.y0;
+      else if (box.y1 > spec.canvas.h) dy = spec.canvas.h - box.y1;
+      t.x += dx; t.y += dy;
+    }
+    function vgTryNudgeText(spec, col) {
+      const t = spec.texts[col.a];
+      const box = vgTextBox(spec, t);
+      let other = null;
+      if (col.type === 'text-text') other = vgTextBox(spec, spec.texts[col.b]);
+      else {
+        const ob = vgObstacles(spec).find(o => col.type === 'text-' + o.kind && o.i === col.b);
+        if (ob) other = ob.box;
+      }
+      if (!other) return false;
+      const inter = vgInter(box, other);
+      if (!inter) return true;
+      const tcx = (box.x0 + box.x1) / 2, tcy = (box.y0 + box.y1) / 2;
+      const ocx = (other.x0 + other.x1) / 2, ocy = (other.y0 + other.y1) / 2;
+      const pad = 4;
+      const cands = [
+        { dx: 0, dy: (tcy >= ocy ? 1 : -1) * (inter.h + pad) },
+        { dx: 0, dy: -(tcy >= ocy ? 1 : -1) * (inter.h + pad) },
+        { dx: (tcx >= ocx ? 1 : -1) * (inter.w + pad), dy: 0 },
+        { dx: -(tcx >= ocx ? 1 : -1) * (inter.w + pad), dy: 0 }
+      ].sort((p, q) => (Math.abs(p.dx) + Math.abs(p.dy)) - (Math.abs(q.dx) + Math.abs(q.dy)));
+      const sx = t.x, sy = t.y;
+      for (const c of cands) {
+        t.x = sx + c.dx; t.y = sy + c.dy;
+        vgClampTextIntoCanvas(spec, t);
+        if (!vgCollisionsFor(spec, col.a).length) return true;
+      }
+      t.x = sx; t.y = sy;
+      return false;
+    }
+    function vgTryNudgeShape(spec, col) {
+      const s = spec.shapes[col.b];
+      if (!s || s.type === 'polygon') return false;
+      const t = spec.texts[col.a];
+      const tBox = vgTextBox(spec, t);
+      // never move a shape that fully contains another text (it is that text's card/pill)
+      for (let j = 0; j < spec.texts.length; j++) {
+        if (j === col.a) continue;
+        if (vgContains(vgBoxOf(s), vgTextBox(spec, spec.texts[j]), 2)) return false;
+      }
+      const sBox = vgBoxOf(s);
+      const inter = vgInter(tBox, sBox);
+      if (!inter) return true;
+      const pad = 4;
+      const tcx = (tBox.x0 + tBox.x1) / 2, tcy = (tBox.y0 + tBox.y1) / 2;
+      const scx = (sBox.x0 + sBox.x1) / 2, scy = (sBox.y0 + sBox.y1) / 2;
+      const cands = [
+        { dx: 0, dy: (scy >= tcy ? 1 : -1) * (inter.h + pad) },
+        { dx: 0, dy: -(scy >= tcy ? 1 : -1) * (inter.h + pad) },
+        { dx: (scx >= tcx ? 1 : -1) * (inter.w + pad), dy: 0 },
+        { dx: -(scx >= tcx ? 1 : -1) * (inter.w + pad), dy: 0 }
+      ].sort((p, q) => (Math.abs(p.dx) + Math.abs(p.dy)) - (Math.abs(q.dx) + Math.abs(q.dy)));
+      const sx = s.x, sy = s.y;
+      for (const c of cands) {
+        s.x = Math.round(sx + c.dx); s.y = Math.round(sy + c.dy);
+        if (s.x < -s.w * 0.5 || s.y < -s.h * 0.5 || s.x > spec.canvas.w - 4 || s.y > spec.canvas.h - 4) { s.x = sx; s.y = sy; continue; }
+        if (!vgCollisionsFor(spec, col.a).length) return true;
+      }
+      s.x = sx; s.y = sy;
+      return false;
+    }
+    function vgRepairOne(spec, col, origSize, repairs) {
+      const t = spec.texts[col.a];
+      if (!t) return false;
+      const label = '"' + String(t.lines[0] || t.role).slice(0, 26) + '"';
+      const startSize = t.size;
+      const floor = Math.max(10, Math.round(origSize[col.a] * 0.75));
+      // (1) shrink the offending text, up to 25%
+      while (t.size > floor) {
+        t.size = Math.max(floor, Math.round(t.size * 0.92));
+        if (!vgCollisionsFor(spec, col.a).length) {
+          repairs.push('Overlap: shrank ' + label + ' from ' + startSize + 'px to ' + t.size + 'px to clear a collision');
+          return true;
+        }
+      }
+      t.size = startSize;
+      // (2) minimal nudge of the text, then of the shape
+      if (vgTryNudgeText(spec, col)) { repairs.push('Overlap: moved ' + label + ' to clear a collision'); return true; }
+      if (col.type === 'text-shape' && vgTryNudgeShape(spec, col)) { repairs.push('Overlap: moved a shape to clear ' + label); return true; }
+      // (2b) shrink + nudge combined
+      t.size = floor;
+      if (vgTryNudgeText(spec, col)) { repairs.push('Overlap: shrank ' + label + ' to ' + floor + 'px and moved it to clear a collision'); return true; }
+      t.size = startSize;
+      // (3) re-flow: merge headline/logo lines to reduce the box height
+      if ((t.role === 'headline' || t.role === 'logo') && t.lines.length > 1) {
+        while (t.lines.length > 1) {
+          let bi = 0, bl = Infinity;
+          for (let i = 0; i < t.lines.length - 1; i++) {
+            const L = (t.lines[i] + ' ' + t.lines[i + 1]).length;
+            if (L < bl) { bl = L; bi = i; }
+          }
+          const saved = t.lines;
+          const merged = t.lines.slice();
+          merged.splice(bi, 2, (t.lines[bi] + ' ' + t.lines[bi + 1]).replace(/\s+/g, ' ').trim());
+          t.lines = merged;
+          if (vgTextBox(spec, t).w > spec.canvas.w * 0.98) { t.lines = saved; break; }
+          if (!vgCollisionsFor(spec, col.a).length) {
+            repairs.push('Overlap: re-flowed ' + label + ' from ' + saved.length + ' lines to ' + merged.length + ' lines to clear a collision');
+            return true;
+          }
+        }
+        t.lines = spec.texts[col.a].lines; // merged state kept only on success; restore below if needed
+      }
+      return false;
+    }
+    function repairSpecVisuals(spec) {
+      const repairs = [];
+      const origSize = spec.texts.map(t => t.size);
+      const skipped = new Set();
+      const sig = c => c.type + ':' + c.a + ':' + c.b;
+      for (let pass = 0; pass < 48; pass++) {
+        const a = analyzeSpecVisuals(spec);
+        const pending = a.collisions.filter(c => !skipped.has(sig(c)));
+        if (!pending.length) break;
+        const col = pending[0];
+        const savedLines = spec.texts[col.a] ? spec.texts[col.a].lines : null;
+        if (!vgRepairOne(spec, col, origSize, repairs)) {
+          if (savedLines && spec.texts[col.a]) spec.texts[col.a].lines = savedLines;
+          skipped.add(sig(col));
+        }
+      }
+      // contrast repair (after positions are final — background depends on the centre point)
+      const before = analyzeSpecVisuals(spec);
+      for (const issue of before.contrastIssues) {
+        const t = spec.texts[issue.i];
+        if (!t) continue;
+        const fixed = vgFixContrastColor(t.color, issue.bg, issue.threshold);
+        if (fixed && fixed !== t.color) {
+          const now = vgContrastFor(spec, Object.assign({}, t, { color: fixed }), vgTextBox(spec, t));
+          repairs.push('Contrast: "' + String(t.lines[0] || t.role).slice(0, 26) + '" ' + t.color + ' → ' + fixed + ' on ' + issue.bg + ' (ratio ' + issue.ratio.toFixed(2) + ' → ' + (now ? now.ratio.toFixed(2) : '?') + ', needed ≥ ' + issue.threshold + ')');
+          t.color = fixed;
+        }
+      }
+      const fin = analyzeSpecVisuals(spec);
+      spec.visualRepairs = repairs;
+      spec.visualCheck = {
+        overlapPass: fin.collisions.length === 0,
+        contrastPass: fin.contrastIssues.length === 0,
+        collisions: fin.collisions.length,
+        contrastIssues: fin.contrastIssues.length
+      };
+      return spec;
+    }
+
     function parseLayoutJson(text) {
       let s = String(text || '').trim();
       s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -29626,6 +29966,30 @@ module.exports = ZStream;
         }
       } catch (e) { compositeDetail = e.message; }
       checks.push({ label: 'Rendered preview matches the PSD composite', pass: compositePass, detail: compositeDetail });
+      // v4.1 visual-defect checks: geometry/contrast analysis of the spec that
+      // produced these bytes (specs are auto-repaired in validateLayoutSpec;
+      // anything still colliding or unreadable fails here and regenerates).
+      if (spec) {
+        try {
+          const vis = analyzeSpecVisuals(spec);
+          const repCount = (spec.visualRepairs || []).length;
+          checks.push({
+            label: 'No overlapping elements', pass: vis.collisions.length === 0,
+            detail: vis.collisions.length
+              ? vis.collisions.length + ' collision(s) remain: ' + vis.collisions.slice(0, 3).map(c => '"' + String((spec.texts[c.a] || {}).lines ? spec.texts[c.a].lines[0] : '').slice(0, 18) + '" × ' + c.type.replace('text-', '')).join('; ')
+              : '0 collisions' + (repCount ? ' after ' + repCount + ' auto-repair(s)' : '')
+          });
+          checks.push({
+            label: 'Text readable (contrast)', pass: vis.contrastIssues.length === 0,
+            detail: vis.contrastIssues.length
+              ? vis.contrastIssues.slice(0, 3).map(c => '"' + String((spec.texts[c.i] || {}).lines ? spec.texts[c.i].lines[0] : '').slice(0, 18) + '" ratio ' + c.ratio.toFixed(2) + ' < ' + c.threshold + ' on ' + c.bg).join('; ')
+              : 'all text meets its contrast threshold' + (repCount ? ' (' + repCount + ' auto-repair(s) applied)' : '')
+          });
+        } catch (e) {
+          checks.push({ label: 'No overlapping elements', pass: false, detail: 'visual analysis error: ' + e.message });
+          checks.push({ label: 'Text readable (contrast)', pass: false, detail: 'visual analysis error: ' + e.message });
+        }
+      }
       return { pass: checks.every(c => c.pass), checks };
     }
 
@@ -29976,7 +30340,7 @@ module.exports = ZStream;
         title: state.promptMeta.title, description: state.promptMeta.description,
         keywords: state.promptMeta.keywords, category: state.promptMeta.category,
         canvas: state.width + 'x' + state.height, dpi: state.dpi, format: 'Layered PSD (RGB)',
-        source: 'PSD Studio Pro v4 — prompt-created layout',
+        source: 'PSD Studio Pro v4.1 — prompt-created layout',
         note: 'Original AI-generated design. No brand logos, no watermarks, no third-party assets. Stock acceptance is never guaranteed.'
       };
       downloadBlob(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }), (state.fileNameBase || 'prompt-design') + '-metadata.json');
