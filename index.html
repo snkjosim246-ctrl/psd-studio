@@ -29633,7 +29633,8 @@ module.exports = ZStream;
         if (sh.borderColor && isNegatedColor(sh.borderColor, d)) sh.borderColor = accentPool[0] || '#888888';
         // "no dark colours": a LARGE dark shape is a dark area, whatever its hue
         if (d.noDark && sh.w * sh.h >= 0.15 * W * H && hexRelLum(sh.color) < 0.12) {
-          sh.color = vgBlendHex(sh.color, 0.15, bgHexNow() === sh.color ? '#FFFFFF' : bgHexNow());
+          const replL = posCols.find(h => !isNegatedColor(h, d)) || pal.slots.soft || pal.slots.panel;
+          sh.color = replL ? vgBlendHex(replL, 0.62, '#FFFFFF') : vgBlendHex(sh.color, 0.15, bgHexNow() === sh.color ? '#FFFFFF' : bgHexNow());
         }
         // "no dark colours" covers SMALL elements too (CTA pill bars,
         // badges, chips): a dark colour the user did not name is replaced
@@ -29648,6 +29649,41 @@ module.exports = ZStream;
           if (sh.borderColor && hexRelLum(sh.borderColor) < 0.12 && !isPromptCol(sh.borderColor)) sh.borderColor = sh.color;
         }
       }
+      // Geometry guard: a decor shape (ellipse / small rect) must never
+      // sit on top of a text's glyph box. Wide bands are background by
+      // design and are exempt. Shift the shape away, else shrink it.
+      const guardShapeTextOverlap = () => {
+      for (const sh of spec.shapes) {
+        if (sh.w >= 0.9 * W || sh.h >= 0.9 * H || sh.w * sh.h > 0.45 * W * H) continue;
+        const textBox = (t) => {
+          const widest = Math.max(...(t.lines || [t.text || '']).map(l => l.length));
+          const tw = widest * t.size * ((t.weight || 400) >= 700 ? 0.74 : 0.56) + (t.letterSpacing || 0) * widest;
+          const th = (t.lines || ['']).length * t.size * (t.lineHeight || 1.25);
+          const x0 = t.align === 'center' ? t.x - tw / 2 : (t.align === 'right' ? t.x - tw : t.x);
+          return { x0, x1: x0 + tw, y0: t.y - t.size * 0.6, y1: t.y - t.size * 0.6 + th };
+        };
+        const hits = () => (spec.texts || []).some(t => {
+          const b = textBox(t);
+          // badge exemption: a shape that CONTAINS the text centre and is
+          // not much bigger than the text is that text's pill/badge by
+          // design (CTA bars, kicker chips) — text sits ON it on purpose.
+          const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+          if (cx >= sh.x && cx <= sh.x + sh.w && cy >= sh.y && cy <= sh.y + sh.h && (sh.w * sh.h <= 4.5 * (b.x1 - b.x0) * (b.y1 - b.y0) || (sh.radius > 0 && sh.h <= 2.4 * (b.y1 - b.y0)))) return false;
+          const ox = Math.min(sh.x + sh.w, b.x1) - Math.max(sh.x, b.x0);
+          const oy = Math.min(sh.y + sh.h, b.y1) - Math.max(sh.y, b.y0);
+          return ox > 0 && oy > 0 && ox * oy > 0.04 * sh.w * sh.h;
+        });
+        let tries = 0;
+        while (hits() && tries < 40) {
+          const dir = (sh.x + sh.w / 2) >= W / 2 ? 1 : -1;
+          const nx = sh.x + dir * Math.max(12, sh.w * 0.12);
+          if (nx < 0 || nx + sh.w > W) { sh.w = Math.round(sh.w * 0.85); sh.h = Math.round(sh.h * 0.85); sh.x = Math.max(0, Math.min(sh.x, W - sh.w)); }
+          else sh.x = nx;
+          tries++;
+        }
+      }
+      };
+      guardShapeTextOverlap();
       if (!d.noText) {
         for (const t of spec.texts) {
           // A negated colour can reach this pass already laundered: the
@@ -29716,6 +29752,7 @@ module.exports = ZStream;
       if (d.soft && Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) g.opacity = Math.min(g.opacity || 0.2, 0.15);
       // A removed photo must not leave a composition hole behind.
       if (removedPhotoRect) { try { reflowAfterPhotoRemoval(spec); } catch (e) { /* reflow must never break generation */ } }
+      try { guardShapeTextOverlap(); } catch (e) { /* guard must never break generation */ }
       // Colours produced BY the prompt's own words (shade shifts, negation
       // replacements) are prompt colours: register them so the palette QC
       // exemption treats them like any other prompt-named colour.
@@ -31464,7 +31501,18 @@ module.exports = ZStream;
         return;
       }
       ctx.beginPath();
-      if (s.type === 'ellipse') {
+      if (s.type === 'ellipse' && s.w >= 2 * s.h && s.w >= 260) {
+        // A very wide, flat "ellipse" from a layout model is a wave band,
+        // not an oval: draw it as a rolling wave crest inside the same
+        // box so abstract wave designs read as waves, not blobs.
+        const amp = s.h * 0.16, baseY = s.y + s.h * 0.34, ph = (s.x % 360) * Math.PI / 180;
+        ctx.moveTo(s.x, s.y + s.h);
+        for (let px = 0; px <= s.w; px += Math.max(6, s.w / 48)) {
+          ctx.lineTo(s.x + px, baseY + Math.sin(ph + px / s.w * Math.PI * 2.6) * amp);
+        }
+        ctx.lineTo(s.x + s.w, s.y + s.h);
+        ctx.closePath();
+      } else if (s.type === 'ellipse') {
         ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.abs(s.w / 2), Math.abs(s.h / 2), 0, 0, Math.PI * 2);
       } else if (s.type === 'polygon' && s.points && s.points.length >= 3) {
         ctx.moveTo(s.points[0][0], s.points[0][1]);
@@ -31476,9 +31524,9 @@ module.exports = ZStream;
         ctx.rect(s.x, s.y, s.w, s.h);
       }
       if (promptShapeShadow(s)) {
-        ctx.shadowColor = 'rgba(0,0,0,0.40)';
-        ctx.shadowBlur = Math.max(8, Math.min(s.w, s.h) * 0.10);
-        ctx.shadowOffsetY = Math.max(4, Math.round(s.h * 0.03));
+        ctx.shadowColor = 'rgba(0,0,0,0.20)';
+        ctx.shadowBlur = Math.max(4, Math.min(s.w, s.h) * 0.05);
+        ctx.shadowOffsetY = Math.max(2, Math.round(s.h * 0.015));
       } else if (s.glow) {
         ctx.shadowColor = s.color;
         ctx.shadowBlur = Math.max(18, Math.min(s.w, s.h) * 0.35);
@@ -31593,9 +31641,9 @@ module.exports = ZStream;
         ctx.textBaseline = 'middle';
         try { ctx.letterSpacing = (p.tracking ? p.tracking : 0) + 'px'; } catch (e) { /* canvas letterSpacing unsupported */ }
         if (p.role === 'headline' || p.role === 'badge' || p.role === 'cta') {
-          ctx.shadowColor = 'rgba(0,0,0,0.33)';
-          ctx.shadowBlur = Math.max(4, p.size * 0.16);
-          ctx.shadowOffsetY = Math.max(2, Math.round(p.size * 0.045));
+          ctx.shadowColor = 'rgba(0,0,0,0.16)';
+          ctx.shadowBlur = Math.max(2, p.size * 0.06);
+          ctx.shadowOffsetY = Math.max(1, Math.round(p.size * 0.018));
         }
         p.lines.forEach((line, i) => {
           ctx.fillText(line, p.x, p.y + i * p.size * p.lh);
