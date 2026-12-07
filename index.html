@@ -862,7 +862,7 @@
                 </button>
               </div>
             </div>
-            <div id="statusBanner" class="status-banner success">Ready. The prompt drives template, colours and text (Auto). Generate with AI needs a valid Gemini key in Settings; ↻ Refine Artwork renders the prompt-matched Studio composition offline.</div>
+            <div id="statusBanner" class="status-banner success">Ready. The prompt drives template, colours and text (Auto). Generate with AI needs a valid Gemini key (set once in Jasim Studio); ↻ Refine Artwork renders the prompt-matched Studio composition offline.</div>
             <p class="panel-note">No key? ↻ Refine Artwork renders a prompt-matched Studio composition — template, palette and headline auto-picked from your prompt — fully offline, ready for layered .PSD export. Generate with AI never fakes a render without a valid key.</p>
           </div>
 
@@ -1110,22 +1110,9 @@ Market Research</textarea>
 
       <section class="desk-card">
         <h3>Gemini API Key</h3>
-        <a class="get-key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get API Key →</a>
-        <div class="field-group">
-          <label class="field-label" for="apiKeyInput">
-            <span>API Key</span>
-            <span class="hint">Auto-checks on paste</span>
-          </label>
-          <div class="inline-input-group">
-            <input type="password" id="apiKeyInput" placeholder="AIzaSy... (Paste Gemini API Key)" autocomplete="off" />
-            <button type="button" id="saveKeyBtn" class="btn-emerald btn-sm">Save</button>
-            <button type="button" id="testKeyBtn" class="btn-secondary btn-sm">Test Key</button>
-            <button type="button" id="clearKeyBtn" class="btn-secondary btn-sm">Clear</button>
-          </div>
-        </div>
-        <button type="button" id="scanKeyBtn" class="btn-secondary btn-sm">Scan Key &amp; Discover Models</button>
-        <p id="keyStatusLine" class="key-status neutral">No key saved yet. Paste your Gemini API key above, then tap Save — or tap Test Key to check it with Google.</p>
-        <p class="panel-note">Your key is stored only in this browser (localStorage) and is sent only to Google’s Gemini API. Without a key, the built-in Studio Engine renders artwork offline.</p>
+        <input type="hidden" id="apiKeyInput" />
+        <p id="keyStatusLine" class="key-status neutral">No key saved yet. API key is set once in Jasim Studio.</p>
+        <p class="panel-note">API key is set once in Jasim Studio — this tool picks it up automatically. Without a key, the built-in Studio Engine renders artwork offline.</p>
       </section>
 
       <section class="desk-card">
@@ -26657,7 +26644,7 @@ module.exports = ZStream;
         state.lastVerifiedKey = '';
         populateModelDropdown([]);
         setApiPillState('offline', 'API: Offline / No Key');
-        setKeyStatus('neutral', 'No key saved yet. Paste your Gemini API key above, then tap Save — or tap Test Key to check it with Google.');
+        setKeyStatus('neutral', 'No key saved yet. API key is set once in Jasim Studio.');
         if (!silent) {
           setStatus('No API key entered. Studio Engine is ready for instant procedural rendering.', 'info');
         }
@@ -26666,8 +26653,7 @@ module.exports = ZStream;
 
       const scanBtn = document.getElementById('scanKeyBtn');
       const testBtn = document.getElementById('testKeyBtn');
-      scanBtn.disabled = true;
-      scanBtn.textContent = 'Checking...';
+      if (scanBtn) { scanBtn.disabled = true; scanBtn.textContent = 'Checking...'; }
       if (testBtn) testBtn.disabled = true;
       setApiPillState('checking', 'API: Verifying Key...');
       setKeyStatus('checking', 'Checking key with Google…');
@@ -26725,15 +26711,14 @@ module.exports = ZStream;
           /* No answer at all (offline / blocked): the key may still be fine,
              and if it was saved it stays saved — say exactly that. */
           setApiPillState('invalid', 'API: Check Failed');
-          setKeyStatus('err', `✗ Could not reach Google to verify the key (${err.message}). The key stays saved in this browser — tap Test Key to retry.`);
+          setKeyStatus('err', `✗ Could not reach Google to verify the key (${err.message}). The key stays saved in this browser.`);
           if (!silent) {
-            setStatus(`API key check could not reach Google (${err.message}). The key stays saved; tap Test Key in Settings to retry. Built-in Studio Engine remains 100% active.`, 'error');
+            setStatus(`API key check could not reach Google (${err.message}). The key stays saved. Built-in Studio Engine remains 100% active.`, 'error');
           }
         }
         return [];
       } finally {
-        scanBtn.disabled = false;
-        scanBtn.textContent = 'Scan Key & Discover Models';
+        if (scanBtn) { scanBtn.disabled = false; scanBtn.textContent = 'Scan Key & Discover Models'; }
         if (testBtn) testBtn.disabled = false;
       }
     }
@@ -26960,8 +26945,8 @@ module.exports = ZStream;
         const lbl = document.getElementById('autoPickLabel');
         if (lbl) lbl.textContent = formatPickLabel(pick, (state.autoPrompt || pick.modeConfident) ? pick.mode : state.mode);
         setApiPillState('offline', 'API: Offline / No Key');
-        setKeyStatus('warn', 'No API key saved — add your Gemini API key here, then tap Test Key. Generate with AI needs a valid key.');
-        setStatus('Add a valid API key in Settings to generate with AI. Nothing was rendered — this tool does not fake AI generation. (↻ Refine Artwork renders the prompt-matched Studio composition offline.)', 'error');
+        setKeyStatus('warn', 'No API key saved — API key is set once in Jasim Studio. Generate with AI needs a valid key.');
+        setStatus('Add a valid API key in Jasim Studio to generate with AI. Nothing was rendered — this tool does not fake AI generation. (↻ Refine Artwork renders the prompt-matched Studio composition offline.)', 'error');
         return;
       }
 
@@ -26979,7 +26964,7 @@ module.exports = ZStream;
         }
 
         if (state.lastVerifiedKey !== apiKey) {
-          setStatus('Your API key could not be verified — open Settings and tap Test Key to see the exact error from Google. Nothing was rendered.', 'error');
+          setStatus('Your API key could not be verified with Google. Nothing was rendered.', 'error');
           return;
         }
 
@@ -28221,7 +28206,7 @@ module.exports = ZStream;
       }, 550);
     });
 
-    document.getElementById('saveKeyBtn').addEventListener('click', () => {
+    document.getElementById('saveKeyBtn')?.addEventListener('click', () => {
       const val = apiKeyInput.value.trim();
       if (!val) {
         setStatus('Please paste a Gemini API key first.', 'warning');
@@ -28238,7 +28223,7 @@ module.exports = ZStream;
       verifyAndDiscoverKey(val, false);
     });
 
-    document.getElementById('testKeyBtn').addEventListener('click', () => {
+    document.getElementById('testKeyBtn')?.addEventListener('click', () => {
       let val = apiKeyInput.value.trim();
       if (!val) {
         val = (safeStorageGet(LOCAL_KEY_STORAGE) || '').trim();
@@ -28254,7 +28239,7 @@ module.exports = ZStream;
       verifyAndDiscoverKey(val, false);
     });
 
-    document.getElementById('clearKeyBtn').addEventListener('click', () => {
+    document.getElementById('clearKeyBtn')?.addEventListener('click', () => {
       apiKeyInput.value = '';
       state.discoveredModels = [];
       state.lastVerifiedKey = '';
@@ -28265,7 +28250,7 @@ module.exports = ZStream;
       setStatus('API key cleared.', 'info');
     });
 
-    document.getElementById('scanKeyBtn').addEventListener('click', () => {
+    document.getElementById('scanKeyBtn')?.addEventListener('click', () => {
       verifyAndDiscoverKey(apiKeyInput.value.trim(), false);
     });
 
