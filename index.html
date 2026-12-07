@@ -757,6 +757,7 @@
           <option value="1050x600">1050 × 600 — Business Card</option>
           <option value="390x844">390 × 844 — Mobile Screen</option>
           <option value="1800x2700">1800 × 2700 — Book Cover · 300 DPI</option>
+          <option value="custom">Custom — use the W × H set in Create → Custom Canvas Size</option>
           <option value="1600x2560">1600 × 2560 — E-book Cover</option>
           <option value="3508x2480">3508 × 2480 — A4 Landscape · 300 DPI</option>
           <option value="1500x2100">1500 × 2100 — Invitation · 300 DPI</option>
@@ -852,6 +853,11 @@
             <span id="generateBtnText">Generate with AI (API)</span>
           </button>
         </div>
+        <div class="prompt-row" style="margin-top:6px;">
+          <textarea id="refineInput" rows="1" placeholder="Refine the CURRENT design — e.g. 'background teal', 'accent colour #12AB34', 'headline SUMMER SALE', 'font Playfair Display', 'canvas 1200x1500'"></textarea>
+          <button type="button" id="refineApplyBtn" class="btn-secondary">✎ Refine</button>
+        </div>
+        <p class="panel-note" style="margin:2px 0 6px;">Refine changes <strong>only what you name</strong>, on the current design — everything else, including your manual edits, stays exactly as it is. Works offline; no API key needed.</p>
         <div class="promo-phrases" id="createPromoPhrases" aria-label="Promo phrases quick pick"></div>
         <div class="edit-strip">
           <button type="button" id="instantRenderBtn" class="btn-secondary btn-sm">↻ Refine Artwork</button>
@@ -1016,8 +1022,8 @@ Market Research</textarea>
             <div class="field-group">
               <label class="field-label"><span>Accent Colour</span></label>
               <div class="color-box">
-                <span class="color-hex" id="accentHexText">#6366F1</span>
-                <span style="color: var(--dim); font-size: 12px;">Pick from the swatch at the bottom of the left toolbar.</span>
+                <input type="text" id="accentHexText" class="color-hex" value="#6366F1" maxlength="7" spellcheck="false" style="width:90px;" aria-label="Accent colour hex — type any hex colour" />
+                <span style="color: var(--dim); font-size: 12px;">Pick any colour from the swatch at the bottom of the left toolbar, or type any hex here.</span>
               </div>
             </div>
             <p class="panel-note"><strong>Editable text:</strong> Headline &amp; Subheadline are written into the .PSD as real Photoshop text layers (inside the “Typography” folder) in Mockup, Social and Poster modes — and in the Agency / Promo / Food / Fitness templates EVERY line (headline, services, phone, website, logo) is its own editable text layer, with icons in a separate Icons folder. In Overlay mode the caption strip is rasterised — the Export tab QC says so before you download.</p>
@@ -1042,6 +1048,16 @@ Market Research</textarea>
                 <option value="2550x3300">2550 x 3300 (Letter · 300 DPI)</option>
                 <option value="390x844">390 x 844 (Mobile Screen)</option>
               </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label"><span>Custom Canvas Size — any size</span></label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" id="customWidthInput" min="16" max="8000" placeholder="Width px" style="flex:1;min-width:70px;" />
+                <span>×</span>
+                <input type="number" id="customHeightInput" min="16" max="8000" placeholder="Height px" style="flex:1;min-width:70px;" />
+                <button type="button" id="applyCustomSizeBtn" class="btn-secondary btn-sm">Apply</button>
+              </div>
+              <p class="panel-note">The presets above are examples only — any size from 16×16 to 8000×8000 px works. Very large canvases use more memory.</p>
             </div>
             <div class="field-group">
               <label class="field-label" for="bgStyleSelect"><span>Background Layer</span></label>
@@ -1076,6 +1092,17 @@ Market Research</textarea>
                 <input type="range" id="layerOpacityRange" min="5" max="100" step="1" value="100" />
                 <span class="lc-val" id="layerOpacityVal">100%</span>
               </div>
+              <div class="lc-row">
+                <label for="fontFamilyInput">Text font</label>
+                <input type="text" id="fontFamilyInput" list="fontFamilyList" placeholder="Any font name…" style="flex:1;min-width:110px;" />
+                <datalist id="fontFamilyList"><option value="Arial"></option><option value="Arial Black"></option><option value="Inter"></option><option value="Roboto"></option><option value="Open Sans"></option><option value="Lato"></option><option value="Montserrat"></option><option value="Poppins"></option><option value="Playfair Display"></option><option value="Merriweather"></option><option value="Oswald"></option><option value="Raleway"></option><option value="Nunito"></option><option value="Work Sans"></option><option value="DM Sans"></option><option value="Bebas Neue"></option><option value="Anton"></option><option value="Archivo"></option><option value="Manrope"></option><option value="Rubik"></option><option value="Ubuntu"></option><option value="PT Sans"></option><option value="Source Sans 3"></option><option value="Noto Sans"></option><option value="Noto Serif"></option><option value="Lora"></option><option value="EB Garamond"></option><option value="Cormorant Garamond"></option><option value="Libre Baskerville"></option><option value="Josefin Sans"></option><option value="Quicksand"></option><option value="Comfortaa"></option><option value="Pacifico"></option><option value="Dancing Script"></option><option value="Great Vibes"></option><option value="Sacramento"></option><option value="Abril Fatface"></option><option value="Alfa Slab One"></option><option value="Bangers"></option><option value="Luckiest Guy"></option><option value="Fredoka"></option><option value="Baloo 2"></option><option value="Hind Siliguri"></option><option value="Noto Sans Bengali"></option><option value="Space Grotesk"></option><option value="Sora"></option><option value="Outfit"></option><option value="Plus Jakarta Sans"></option><option value="Fraunces"></option><option value="Instrument Serif"></option></datalist>
+                <button type="button" id="applyFontBtn" class="btn-secondary btn-sm">Apply</button>
+              </div>
+              <div class="lc-row">
+                <label for="fontUploadInput">Font file</label>
+                <input type="file" id="fontUploadInput" accept=".ttf,.otf,.woff,.woff2" style="flex:1;min-width:110px;" />
+              </div>
+              <p class="panel-note">Type <strong>any</strong> Google Fonts family name (loaded free via the Google Fonts CSS API — no key needed) or upload your own font file. The list holds favourites only; nothing stops you typing any other family. The chosen font is used in the preview and written into every PSD text layer.</p>
               <div class="lc-row lc-btns">
                 <button type="button" id="renameLayerBtn" class="btn-secondary btn-sm">Rename</button>
                 <button type="button" id="layerUpBtn" class="btn-secondary btn-sm">↑ Move Up</button>
@@ -25886,6 +25913,7 @@ module.exports = ZStream;
       headline: 'NEW EDITION',
       subheadline: 'Editable Multi-Layer PSD Template',
       accentColor: '#6366f1',
+      textFontFamily: '', // UNLIMITED: any Google Fonts family name or uploaded font; '' = built-in Arial
       prompt: 'Minimalist matte black cosmetic bottle on stone podium, soft studio rim lighting',
       seed: 108,
       artworkImage: null,
@@ -26278,7 +26306,7 @@ module.exports = ZStream;
       if (mode === 'overlay') {
         if (part !== 'all') return;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.font = `700 ${Math.round(width * 0.021)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.font = `700 ${Math.round(width * 0.021)}px ${state.textFontFamily ? `'${state.textFontFamily}', ` : ''}-apple-system, BlinkMacSystemFont, sans-serif`;
         ctx.textAlign = 'left';
         ctx.fillText(`SCREEN OVERLAY PACK \u2022 ${headline}`, width * 0.06, height * 0.94);
         return;
@@ -26287,7 +26315,7 @@ module.exports = ZStream;
       if (part === 'all' || part === 'badge') {
         const badgeText = 'EDITABLE LAYERED PSD';
         const badgeFontSize = Math.round(width * 0.019);
-        ctx.font = `700 ${badgeFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.font = `700 ${badgeFontSize}px ${state.textFontFamily ? `'${state.textFontFamily}', ` : ''}-apple-system, BlinkMacSystemFont, sans-serif`;
         const badgeW = ctx.measureText(badgeText).width + 34;
         const badgeH = badgeFontSize * 2.15;
         const badgeX = (width - badgeW) / 2;
@@ -26307,7 +26335,7 @@ module.exports = ZStream;
       const headY = mode === 'poster' ? height * 0.18 : height * 0.865;
 
       if (part === 'all' || part === 'headline') {
-        ctx.font = `900 ${headFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.font = `900 ${headFontSize}px ${state.textFontFamily ? `'${state.textFontFamily}', ` : ''}-apple-system, BlinkMacSystemFont, sans-serif`;
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -26321,7 +26349,7 @@ module.exports = ZStream;
 
       if (part === 'all' || part === 'subheadline') {
         const subFontSize = Math.round(width * 0.025);
-        ctx.font = `500 ${subFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.font = `500 ${subFontSize}px ${state.textFontFamily ? `'${state.textFontFamily}', ` : ''}-apple-system, BlinkMacSystemFont, sans-serif`;
         ctx.fillStyle = '#cbd5e1';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -26340,7 +26368,7 @@ module.exports = ZStream;
     function textLayerSpec(part, width, height) {
       if (isFamilyMode()) {
         return familyTextSpec(part, width, height) || {
-          text: '', fontSize: 24, fontName: 'ArialMT',
+          text: '', fontSize: 24, fontName: psdFontName() || 'ArialMT',
           color: { r: 255, g: 255, b: 255 }, anchorX: width / 2, anchorY: height / 2
         };
       }
@@ -26351,7 +26379,7 @@ module.exports = ZStream;
         return {
           text: (state.headline || 'NEW EDITION').toUpperCase(),
           fontSize: headFontSize,
-          fontName: 'Arial-Black',
+          fontName: psdFontName() || 'Arial-Black',
           color: { r: 255, g: 255, b: 255 },
           anchorX: width / 2,
           anchorY: headY + headFontSize * 0.35
@@ -26361,7 +26389,7 @@ module.exports = ZStream;
       return {
         text: state.subheadline || '',
         fontSize: subFontSize,
-        fontName: 'ArialMT',
+        fontName: psdFontName() || 'ArialMT',
         color: { r: 203, g: 213, b: 225 },
         anchorX: width / 2,
         anchorY: headY + headFontSize * 0.84 + subFontSize * 0.35
@@ -26945,7 +26973,7 @@ module.exports = ZStream;
         const ci = document.getElementById('accentColorInput');
         if (ci) ci.value = pick.accent;
         const hx = document.getElementById('accentHexText');
-        if (hx) hx.textContent = pick.accent.toUpperCase();
+        if (hx) hx.value = pick.accent.toUpperCase();
       }
       /* Prompt-derived text replaces the headline only while it is still the
          untouched default or a previous Auto pick — a headline the user typed
@@ -27186,8 +27214,10 @@ module.exports = ZStream;
     }
 
     function famSetFont(ctx, size, black) {
-      ctx.font = `${black ? 900 : 700} ${Math.round(size)}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
+      const fam = state.textFontFamily ? `'${state.textFontFamily}', ` : '';
+      ctx.font = `${black ? 900 : 700} ${Math.round(size)}px ${fam}-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
     }
+    function psdFontName() { return state.textFontFamily ? state.textFontFamily.replace(/\s+/g, '-') : null; }
 
     /* ------------------------- family icons ------------------------- */
     function drawIconGlyph(ctx, id, cx, cy, r, fg) {
@@ -27389,6 +27419,8 @@ module.exports = ZStream;
         P('contactPhone', 'Contact - Phone', state.phone || '', W * 0.023, 'ArialMT', '#101408', 'left', bar.x + bar.h * 1.1, bar.y + bar.h / 2);
         P('contactWeb', 'Contact - Website', state.website || '', W * 0.019, 'ArialMT', '#101408', 'right', bar.x + bar.w * 0.96, bar.y + bar.h / 2);
       }
+      const chosenFont = psdFontName();
+      if (chosenFont) parts.forEach(p => { p.fontName = chosenFont; });
       return parts.filter(p => (p.text || '').trim().length > 0);
     }
 
@@ -27665,7 +27697,7 @@ module.exports = ZStream;
           const ci = document.getElementById('accentColorInput');
           if (ci) ci.value = F.defaultAccent;
           const hx = document.getElementById('accentHexText');
-          if (hx) hx.textContent = F.defaultAccent.toUpperCase();
+          if (hx) hx.value = F.defaultAccent.toUpperCase();
         }
       } else if (state.familyTextFor) {
         state.layers.forEach(l => {
@@ -27730,6 +27762,7 @@ module.exports = ZStream;
           text: {
             text: spec.text,
             font: { name: spec.fontName },
+            style: { font: { name: spec.fontName }, fontSize: spec.fontSize, fillColor: spec.color },
             fontSize: spec.fontSize,
             fillColor: spec.color,
             paragraphStyle: { justification: spec.align === 'right' ? 'right' : spec.align === 'center' ? 'center' : 'left' },
@@ -28065,6 +28098,7 @@ module.exports = ZStream;
               text: {
                 text: hs.text,
                 font: { name: hs.fontName },
+                style: { font: { name: hs.fontName }, fontSize: hs.fontSize, fillColor: hs.color },
                 fontSize: hs.fontSize,
                 fillColor: hs.color,
                 paragraphStyle: { justification: 'center' },
@@ -28081,6 +28115,7 @@ module.exports = ZStream;
               text: {
                 text: ss.text,
                 font: { name: ss.fontName },
+                style: { font: { name: ss.fontName }, fontSize: ss.fontSize, fillColor: ss.color },
                 fontSize: ss.fontSize,
                 fillColor: ss.color,
                 paragraphStyle: { justification: 'center' },
@@ -28471,8 +28506,144 @@ module.exports = ZStream;
 
     document.getElementById('accentColorInput').addEventListener('input', (e) => {
       state.accentColor = e.target.value;
-      document.getElementById('accentHexText').textContent = e.target.value.toUpperCase();
+      document.getElementById('accentHexText').value = e.target.value.toUpperCase();
       renderCompositePreview();
+    });
+
+    document.getElementById('accentHexText').addEventListener('change', (e) => {
+      let v = e.target.value.trim();
+      if (/^#?[0-9a-f]{3}$/i.test(v)) v = '#' + v.replace('#', '').split('').map(c => c + c).join('');
+      if (/^#?[0-9a-f]{6}$/i.test(v)) {
+        if (!v.startsWith('#')) v = '#' + v;
+        state.accentColor = v.toLowerCase();
+        const ci = document.getElementById('accentColorInput');
+        if (ci) ci.value = state.accentColor;
+        e.target.value = state.accentColor.toUpperCase();
+        renderCompositePreview();
+      } else { e.target.value = state.accentColor.toUpperCase(); }
+    });
+
+    /* REFINE (local, deterministic): applies ONLY the named aspects onto the
+       current design. Never restarts, never touches anything unnamed. */
+    function syncAccentUI() {
+      const ci = document.getElementById('accentColorInput');
+      if (ci) ci.value = state.accentColor;
+      const hx = document.getElementById('accentHexText');
+      if (hx) hx.value = state.accentColor.toUpperCase();
+    }
+    window.psdRefine = function (rawText) {
+      const raw = String(rawText || '');
+      const p = ' ' + raw.toLowerCase() + ' ';
+      const applied = [];
+      const pc = extractPromptColors(raw);
+      const wantsAccent = /accent/.test(p);
+      const colourFor = (excludeBg) => pc.all.find(h => h !== pc.background) || (excludeBg ? null : pc.all[0]) || null;
+      if (pc.background) {
+        if (state.mode === 'prompt' && state.promptSpec) {
+          state.promptSpec.background = { type: 'solid', color: pc.background };
+          applied.push('background → ' + pc.background);
+        } else {
+          state.accentColor = pc.background.toLowerCase();
+          syncAccentUI();
+          applied.push('accent (background colour driver) → ' + pc.background);
+        }
+      }
+      const ac = colourFor(true) || (wantsAccent ? pc.background : null);
+      if (ac && (wantsAccent || !pc.background)) {
+        state.accentColor = ac.toLowerCase();
+        syncAccentUI();
+        applied.push('accent colour → ' + ac);
+        if (state.mode === 'prompt' && state.promptSpec && state.promptSpec.iconRow) state.promptSpec.iconRow.color = ac;
+      }
+      const headM = raw.match(/(?:headline|title)\s*(?:to|:|=)?\s*["“]?([^"”\n]+?)["”]?\s*$/i);
+      if (headM && headM[1].trim() && !/colou?r|font|canvas|background/.test(headM[1].toLowerCase())) {
+        state.headline = headM[1].trim();
+        state.textTouched = true;
+        const hi = document.getElementById('headlineInput');
+        if (hi) hi.value = state.headline;
+        applied.push('headline → "' + state.headline + '"');
+      }
+      const fontM = raw.match(/font\s+([a-z0-9][a-z0-9 ]*?)(?:\.|,|$)/i);
+      if (fontM && fontM[1].trim()) {
+        window.psdApplyTextFont(fontM[1].trim());
+        applied.push('font → ' + state.textFontFamily);
+      }
+      const sizeM = p.match(/(\d{2,4})\s*[x×]\s*(\d{2,4})/);
+      if (sizeM) {
+        const w = Number(sizeM[1]), h = Number(sizeM[2]);
+        if (w >= 16 && w <= 8000 && h >= 16 && h <= 8000) {
+          state.width = w; state.height = h;
+          applied.push('canvas → ' + w + 'x' + h);
+        }
+      }
+      if (/bigger|larger/.test(p) && /headline/.test(p) && state.mode === 'prompt' && state.promptSpec) {
+        state.promptSpec.texts.forEach(tx => { if (tx.role === 'headline') tx.size = Math.round(tx.size * 1.2); });
+        applied.push('headline size +20%');
+      }
+      if (/smaller/.test(p) && /headline/.test(p) && state.mode === 'prompt' && state.promptSpec) {
+        state.promptSpec.texts.forEach(tx => { if (tx.role === 'headline') tx.size = Math.round(tx.size * 0.85); });
+        applied.push('headline size −15%');
+      }
+      renderCompositePreview();
+      if (typeof refreshExportDesk === 'function') refreshExportDesk();
+      setStatus(applied.length ? 'Refined — changed only: ' + applied.join('; ') + '. Everything else is untouched.' : 'Refine: nothing recognised. Try naming a colour, "headline …", "font …" or a size like 1200x1500.', applied.length ? 'success' : 'warning');
+      return applied;
+    };
+    document.getElementById('refineApplyBtn').addEventListener('click', () => {
+      const v = document.getElementById('refineInput').value.trim();
+      if (!v) { setStatus('Type what to change in the Refine box first.', 'warning'); return; }
+      window.psdRefine(v);
+    });
+
+    /* UNLIMITED fonts: free-type any Google Fonts family (keyless CSS API) or upload a font file. */
+    window.psdLoadGoogleFont = function (family) {
+      const fam = String(family || '').trim();
+      if (!fam) return;
+      const id = 'gf-' + fam.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      if (!document.getElementById(id)) {
+        const link = document.createElement('link');
+        link.id = id; link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fam).replace(/%20/g, '+') + ':wght@400;700;900&display=swap';
+        document.head.appendChild(link);
+      }
+      if (document.fonts && document.fonts.load) { document.fonts.load('700 40px "' + fam + '"'); document.fonts.load('900 40px "' + fam + '"'); }
+    };
+    window.psdApplyTextFont = function (family) {
+      state.textFontFamily = String(family || '').trim();
+      if (state.textFontFamily) window.psdLoadGoogleFont(state.textFontFamily);
+      renderCompositePreview();
+      setStatus(state.textFontFamily ? `Text font set to "${state.textFontFamily}" — used in the preview and written into the PSD text layers.` : 'Text font reset to the built-in Arial.', 'success');
+    };
+    document.getElementById('applyFontBtn').addEventListener('click', () => window.psdApplyTextFont(document.getElementById('fontFamilyInput').value));
+    document.getElementById('fontUploadInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const fam = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Uploaded Font';
+      try {
+        const buf = await file.arrayBuffer();
+        const face = new FontFace(fam, buf);
+        await face.load();
+        document.fonts.add(face);
+        state.textFontFamily = fam;
+        document.getElementById('fontFamilyInput').value = fam;
+        renderCompositePreview();
+        setStatus(`Uploaded font "${fam}" loaded and applied to text layers.`, 'success');
+      } catch (err) { setStatus('Font file could not be loaded: ' + err.message, 'error'); }
+    });
+
+    /* UNLIMITED canvas size: any W x H, presets are only examples. */
+    document.getElementById('applyCustomSizeBtn').addEventListener('click', () => {
+      const w = Math.round(Number(document.getElementById('customWidthInput').value));
+      const h = Math.round(Number(document.getElementById('customHeightInput').value));
+      if (!(w >= 16 && w <= 8000 && h >= 16 && h <= 8000)) { setStatus('Custom size must be between 16 and 8000 px per side.', 'warning'); return; }
+      state.width = w; state.height = h;
+      const sel = document.getElementById('resolutionSelect');
+      const val = w + 'x' + h;
+      if (![...sel.options].some(o => o.value === val)) { const o = document.createElement('option'); o.value = val; o.textContent = `${w} x ${h} (Custom)`; sel.appendChild(o); }
+      sel.value = val;
+      renderCompositePreview();
+      if (typeof refreshExportDesk === 'function') refreshExportDesk();
+      setStatus(`Canvas size set to ${w} x ${h} px (custom).`, 'success');
     });
 
     document.getElementById('resolutionSelect').addEventListener('change', (e) => {
@@ -28645,7 +28816,7 @@ module.exports = ZStream;
       document.getElementById('subheadlineInput').value = state.subheadline;
       document.getElementById('promptInput').value = state.prompt;
       document.getElementById('accentColorInput').value = state.accentColor;
-      document.getElementById('accentHexText').textContent = '#6366F1';
+      document.getElementById('accentHexText').value = '#6366F1';
       document.getElementById('dpiSelect').value = '72';
       document.getElementById('bgStyleSelect').value = 'auto';
       document.getElementById('deskFileName').value = '';
@@ -28994,7 +29165,7 @@ module.exports = ZStream;
       document.getElementById('subheadlineInput').value = state.subheadline;
       document.getElementById('promptInput').value = state.prompt;
       document.getElementById('accentColorInput').value = state.accentColor;
-      document.getElementById('accentHexText').textContent = state.accentColor.toUpperCase();
+      document.getElementById('accentHexText').value = state.accentColor.toUpperCase();
       document.getElementById('dpiSelect').value = String(state.dpi);
       document.getElementById('bgStyleSelect').value = state.bgStyle;
       document.getElementById('deskFileName').value = state.fileNameBase;
@@ -29264,6 +29435,37 @@ module.exports = ZStream;
       if (!Number.isFinite(n)) return dflt;
       return Math.min(hi, Math.max(lo, n));
     }
+    /* ---------- UNLIMITED (2026-12-07): explicit prompt colours WIN ----------
+       Colours named in the user's prompt (hex codes or colour words) are
+       extracted here and are NEVER snapped to a palette. The palette only
+       fills in where the prompt is silent. */
+    const PROMPT_COLOR_WORDS = { black:'#000000', white:'#FFFFFF', red:'#FF0000', crimson:'#DC143C', maroon:'#800000', pink:'#FFC0CB', hotpink:'#FF69B4', orange:'#FFA500', coral:'#FF7F50', gold:'#FFD700', golden:'#FFD700', yellow:'#FFFF00', lime:'#00FF00', green:'#008000', emerald:'#50C878', teal:'#008080', turquoise:'#40E0D0', cyan:'#00FFFF', skyblue:'#87CEEB', blue:'#0000FF', navy:'#000080', purple:'#800080', violet:'#EE82EE', lavender:'#E6E6FA', magenta:'#FF00FF', fuchsia:'#FF00FF', brown:'#A52A2A', beige:'#F5F5DC', cream:'#FFFDD0', ivory:'#FFFFF0', silver:'#C0C0C0', gray:'#808080', grey:'#808080', charcoal:'#36454F', indigo:'#4B0082', olive:'#808000', peach:'#FFDAB9', mint:'#98FF98', rose:'#FF007F' };
+    function promptTokenToHex(tok) {
+      if (!tok) return null;
+      tok = String(tok).trim().toLowerCase().replace(/\s+/g, '');
+      if (/^#[0-9a-f]{6}$/.test(tok)) return tok.toUpperCase();
+      if (/^#[0-9a-f]{3}$/.test(tok)) return ('#' + tok.slice(1).split('').map(c => c + c).join('')).toUpperCase();
+      return PROMPT_COLOR_WORDS[tok] || null;
+    }
+    function extractPromptColors(text) {
+      const p = ' ' + String(text || '').toLowerCase() + ' ';
+      const all = [];
+      const push = (h) => { if (h && !all.includes(h)) all.push(h); };
+      for (const m of p.matchAll(/#([0-9a-f]{6})\b/g)) push('#' + m[1].toUpperCase());
+      for (const m of p.matchAll(/#([0-9a-f]{3})\b/g)) push(promptTokenToHex('#' + m[1]));
+      for (const w of Object.keys(PROMPT_COLOR_WORDS).sort((a, b) => b.length - a.length)) {
+        if (new RegExp('\\b' + w + '\\b').test(p)) push(PROMPT_COLOR_WORDS[w]);
+      }
+      let background = null;
+      const bgAfter = p.match(/background(?:\s+colou?r)?\s*(?:is\s+|in\s+|:|=\s*)?(#[0-9a-f]{6}|#[0-9a-f]{3}|[a-z]+)/);
+      if (bgAfter) background = promptTokenToHex(bgAfter[1]);
+      if (!background) {
+        const bgBefore = p.match(/(#[0-9a-f]{6}|#[0-9a-f]{3}|[a-z]+)\s+background/);
+        if (bgBefore) background = promptTokenToHex(bgBefore[1]);
+      }
+      if (background && !all.includes(background)) all.unshift(background);
+      return { all, background };
+    }
     /* ---------- v4.5: curated commercial palettes ---------- */
     const PROMPT_PALETTES = [
       { name: 'Sale Energy', slots: { background: '#B91C1C', panel: '#111827', accent: '#FACC15', ink: '#FFFFFF', soft: '#FDE68A' } },
@@ -29338,6 +29540,7 @@ module.exports = ZStream;
         if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
         const up = hex.toUpperCase();
         if (set.has(up) || PALETTE_NEUTRALS.includes(up)) return hex;
+        if ((spec.promptColors || []).includes(up)) return hex; // UNLIMITED: explicit prompt colour wins
         snaps++;
         return nearestPaletteHex(hex, pal);
       };
@@ -29356,7 +29559,7 @@ module.exports = ZStream;
       const pal = paletteByName(spec.palette);
       if (!pal) return;
       const set = paletteHexSet(pal);
-      const inPal = (hex) => typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex) || set.has(hex.toUpperCase()) || PALETTE_NEUTRALS.includes(hex.toUpperCase());
+      const inPal = (hex) => typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex) || set.has(hex.toUpperCase()) || PALETTE_NEUTRALS.includes(hex.toUpperCase()) || (spec.promptColors || []).includes(hex.toUpperCase()); // UNLIMITED: prompt colours exempt
       if (spec.background) {
         if (spec.background.color && !inPal(spec.background.color)) spec.background.color = nearestPaletteHex(spec.background.color, pal);
         if (Array.isArray(spec.background.stops)) spec.background.stops = spec.background.stops.map(h => inPal(h) ? h : nearestPaletteHex(h, pal));
@@ -29647,7 +29850,8 @@ module.exports = ZStream;
     function validateLayoutSpec(raw) {
       if (!raw || typeof raw !== 'object') throw new Error('Layout response was not a JSON object.');
       const canvasIn = (raw.canvas && typeof raw.canvas === 'object') ? raw.canvas : {};
-      const canvasDef = nearestPromptCanvas(clampNum(canvasIn.w, 100, 4000, 1080), clampNum(canvasIn.h, 100, 5000, 1080));
+      const cwIn = clampNum(canvasIn.w, 100, 4000, 1080), chIn = clampNum(canvasIn.h, 100, 5000, 1080);
+      const canvasDef = promptCanvasBySize(cwIn, chIn) || { id: 'custom-' + cwIn + 'x' + chIn, w: cwIn, h: chIn }; // UNLIMITED: exact AI-chosen size, no snap to preset list
       const W = canvasDef.w, H = canvasDef.h;
       const spec = { category: '', canvas: { id: canvasDef.id, w: W, h: H }, background: null, shapes: [], texts: [], photoSlot: null, iconRow: null, glowSpots: [], grain: 0, archetype: '' };
       spec.category = (typeof raw.category === 'string' && PROMPT_MODULES[raw.category]) ? raw.category : 'social';
@@ -29659,6 +29863,9 @@ module.exports = ZStream;
       } else {
         spec.background = { type: 'solid', color: normHex(bg.color || bg.stops && bg.stops[0], '#10151d') };
       }
+      const pcPrompt = extractPromptColors((document.getElementById('promptInput') || {}).value || '');
+      spec.promptColors = pcPrompt.all;
+      if (pcPrompt.background) spec.background = { type: 'solid', color: pcPrompt.background }; // explicit prompt background colour wins over the model + palette
       const rawShapes = Array.isArray(raw.shapes) ? raw.shapes.slice(0, 16) : [];
       for (const s of rawShapes) {
         if (!s || typeof s !== 'object') continue;
@@ -30869,7 +31076,7 @@ module.exports = ZStream;
           const spec = validateLayoutSpec(parseLayoutJson(text));
           if (state.promptSizeOverride) {
             const parts = state.promptSizeOverride.split('x').map(Number);
-            const forced = nearestPromptCanvas(parts[0], parts[1]);
+            const forced = promptCanvasBySize(parts[0], parts[1]) || { id: 'custom-' + parts[0] + 'x' + parts[1], w: parts[0], h: parts[1] };
             spec.canvas = { id: forced.id, w: forced.w, h: forced.h };
           }
           return spec;
@@ -31045,7 +31252,7 @@ module.exports = ZStream;
           size: t.size,
           role: t.role,
           tracking: t.letterSpacing || 0,
-          fontName: (t.role === 'headline' || t.role === 'kicker' || t.role === 'badge' || t.weight >= 700) ? 'Arial-Black' : 'ArialMT',
+          fontName: psdFontName() || ((t.role === 'headline' || t.role === 'kicker' || t.role === 'badge' || t.weight >= 700) ? 'Arial-Black' : 'ArialMT'),
           colorHex: t.color,
           align: t.align === 'center' ? 'center' : (t.align === 'right' ? 'right' : 'left'),
           x: t.x, y: t.y, lh: t.lineHeight || 1.25,
@@ -31178,13 +31385,14 @@ module.exports = ZStream;
           text: {
             text: p.text,
             font: { name: p.fontName },
+            style: { font: { name: p.fontName }, fontSize: p.size, fillColor: hexToRgb(p.colorHex) },
             fontSize: p.size,
             fillColor: hexToRgb(p.colorHex),
             paragraphStyle: { justification: p.align },
             transform: [1, 0, 0, 1, p.x, p.anchorY]
           }
         };
-        if (p.tracking > 0) textChild.text.style = { tracking: Math.round(p.tracking * 1000 / Math.max(10, p.size)) };
+        if (p.tracking > 0) textChild.text.style = { ...(textChild.text.style || {}), tracking: Math.round(p.tracking * 1000 / Math.max(10, p.size)) };
         const pfx = promptTextEffects(p, spec);
         if (pfx) textChild.effects = pfx;
         typoGroup.children.push(textChild);
@@ -31385,7 +31593,7 @@ module.exports = ZStream;
           if (pal) {
             const set = paletteHexSet(pal);
             const bad = [];
-            const scanHex = (hex) => { if (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) && !set.has(hex.toUpperCase()) && !PALETTE_NEUTRALS.includes(hex.toUpperCase())) bad.push(hex); };
+            const scanHex = (hex) => { if (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) && !set.has(hex.toUpperCase()) && !PALETTE_NEUTRALS.includes(hex.toUpperCase()) && !(spec.promptColors || []).includes(hex.toUpperCase())) bad.push(hex); }; // UNLIMITED: prompt colours pass
             if (spec.background) { if (spec.background.color) scanHex(spec.background.color); (spec.background.stops || []).forEach(scanHex); }
             (spec.shapes || []).forEach(sh => { scanHex(sh.color); if (sh.borderColor) scanHex(sh.borderColor); });
             (spec.texts || []).forEach(t => scanHex(t.color));
@@ -32225,7 +32433,7 @@ module.exports = ZStream;
     document.getElementById('opModuleSearch').addEventListener('input', renderModuleGrid);
     renderModuleGrid();
     document.getElementById('opSizeSelect').addEventListener('change', e => {
-      state.promptSizeOverride = e.target.value || '';
+      state.promptSizeOverride = e.target.value === 'custom' ? (state.width + 'x' + state.height) : (e.target.value || ''); // UNLIMITED: custom size passes through exactly
     });
 
     /* ---------- Export desk: .PSDT + metadata box ---------- */
