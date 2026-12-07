@@ -26934,6 +26934,18 @@ module.exports = ZStream;
         }
       }
 
+      /* Prompt-NAMED colours win over any topic palette (re-audit fix):
+         the old code never looked at colour words at all, so "teal
+         background" still rendered the topic's palette. Negated colours
+         are excluded by extractPromptColors itself. */
+      try {
+        const pc = extractPromptColors(rawPrompt || '');
+        const nonBg = pc.all.find(h => h !== pc.background);
+        if (nonBg) { pick.accent = nonBg.toLowerCase(); pick.paletteName = 'Prompt colour ' + nonBg; }
+        else if (pc.background) { pick.accent = pc.background.toLowerCase(); pick.paletteName = 'Prompt colour ' + pc.background; }
+        if (pc.directives && pc.directives.noText) pick.noText = true;
+      } catch (e) { /* colour extraction must never break the pick */ }
+
       /* Quoted text in the prompt becomes the headline verbatim. */
       const quoted = (rawPrompt || '').match(/["“]([^"”]{2,42})["”]/);
       if (quoted) pick.headline = quoted[1].trim().toUpperCase();
@@ -29447,15 +29459,60 @@ module.exports = ZStream;
       if (/^#[0-9a-f]{3}$/.test(tok)) return ('#' + tok.slice(1).split('').map(c => c + c).join('')).toUpperCase();
       return PROMPT_COLOR_WORDS[tok] || null;
     }
-    function extractPromptColors(text) {
+    /* ---------- natural-prompt directives (re-audit fix) ----------
+       Everyday prompts use NEGATIONS ("no white", "without people",
+       "no dark colours"), SHADE words ("dark green", "light background")
+       and DESCRIPTIVE words ("bold", "elegant", "clean", "soft"). The old
+       colour extractor scanned the raw prompt, so a NEGATED colour was
+       collected as a prompt colour and even EXEMPTED from palette snapping
+       ("no orange" made orange untouchable). Directives are parsed
+       deterministically here and enforced on the spec after the model
+       replies — the model's guesses never override them. */
+    function splitPromptSegments(text) {
+      return String(text || '').toLowerCase().split(/[,;.]+/).map(s => s.trim()).filter(Boolean);
+    }
+    function isNegationSegment(seg) { return /\b(no|without|not|never|avoid|don'?t|dont)\b/.test(seg); }
+    function colorsInText(text) {
       const p = ' ' + String(text || '').toLowerCase() + ' ';
-      const all = [];
-      const push = (h) => { if (h && !all.includes(h)) all.push(h); };
+      const out = [];
+      const push = (h) => { if (h && !out.includes(h)) out.push(h); };
       for (const m of p.matchAll(/#([0-9a-f]{6})\b/g)) push('#' + m[1].toUpperCase());
       for (const m of p.matchAll(/#([0-9a-f]{3})\b/g)) push(promptTokenToHex('#' + m[1]));
       for (const w of Object.keys(PROMPT_COLOR_WORDS).sort((a, b) => b.length - a.length)) {
         if (new RegExp('\\b' + w + '\\b').test(p)) push(PROMPT_COLOR_WORDS[w]);
       }
+      return out;
+    }
+    function parsePromptDirectives(text) {
+      const segs = splitPromptSegments(text);
+      const negSegs = segs.filter(isNegationSegment);
+      const posSegs = segs.filter(s => !isNegationSegment(s));
+      const posText = posSegs.join(', ');
+      const d = {
+        negatedColors: [], noDark: false, noLight: false, noText: false, noPhoto: false,
+        shadeDark: false, shadeLight: false, bold: false, elegant: false, clean: false, soft: false,
+        positiveText: posText
+      };
+      for (const seg of negSegs) {
+        for (const h of colorsInText(seg)) if (!d.negatedColors.includes(h)) d.negatedColors.push(h);
+        if (/\bdark\b/.test(seg)) d.noDark = true;
+        if (/\blight\b/.test(seg) && /colou?r|background|shade|tone/.test(seg)) d.noLight = true;
+        if (/\b(text|words?|letters?|typography|lettering|writing|captions?)\b/.test(seg)) d.noText = true;
+        if (/\b(photo|photos|photograph|picture|image|people|person|man|woman|men|women|face|faces|model|human|portrait)\b/.test(seg)) d.noPhoto = true;
+      }
+      if (/\bdark\b/.test(posText)) d.shadeDark = true;
+      if (/\blight\b/.test(posText)) d.shadeLight = true;
+      if (/\bbold\b/.test(posText)) d.bold = true;
+      if (/\belegant\b/.test(posText)) d.elegant = true;
+      if (/\b(clean|simple|minimal|minimalist)\b/.test(posText)) d.clean = true;
+      if (/\bsoft\b/.test(posText)) d.soft = true;
+      return d;
+    }
+    function extractPromptColors(text) {
+      const d = parsePromptDirectives(text);
+      const p = ' ' + d.positiveText + ' ';
+      const all = colorsInText(d.positiveText).filter(h => !d.negatedColors.includes(h));
+      const push = (h) => { if (h && !all.includes(h)) all.push(h); };
       let background = null;
       const bgAfter = p.match(/background(?:\s+colou?r)?\s*(?:is\s+|in\s+|:|=\s*)?(#[0-9a-f]{6}|#[0-9a-f]{3}|[a-z]+)/);
       if (bgAfter) background = promptTokenToHex(bgAfter[1]);
@@ -29463,8 +29520,95 @@ module.exports = ZStream;
         const bgBefore = p.match(/(#[0-9a-f]{6}|#[0-9a-f]{3}|[a-z]+)\s+background/);
         if (bgBefore) background = promptTokenToHex(bgBefore[1]);
       }
-      if (background && !all.includes(background)) all.unshift(background);
-      return { all, background };
+      if (background && d.negatedColors.includes(background)) background = null;
+      if (background) push(background);
+      if (background && all[0] !== background) { all.splice(all.indexOf(background), 1); all.unshift(background); }
+      return { all, background, directives: d };
+    }
+    function hexRelLum(hex) {
+      try { const { r, g, b } = hexToRgb(hex); return vgLuminance(r, g, b); } catch (e) { return 0.5; }
+    }
+    function isNegatedColor(hex, d) {
+      if (!hex || !d.negatedColors.length) return false;
+      const up = String(hex).toUpperCase();
+      if (d.negatedColors.includes(up)) return true;
+      const fam = colorFamilyId(up);
+      if (fam === 'neutral') return false;
+      return d.negatedColors.some(nc => colorFamilyId(nc) === fam);
+    }
+    /* Deterministic enforcement, run LAST in validateLayoutSpec (after the
+       palette passes, which must never reintroduce a banned colour). */
+    function enforcePromptDirectives(spec, d) {
+      if (!d) return;
+      const pal = paletteByName(spec.palette) || pickPaletteForSpec(spec);
+      const posCols = (spec.promptColors || []).filter(h => !isNegatedColor(h, d));
+      const accentPool = [...new Set([pal.slots.accent, ...posCols, pal.slots.panel, pal.slots.soft])].filter(h => h && !isNegatedColor(h, d));
+      const bgHexNow = () => spec.background.type === 'solid' ? spec.background.color : (spec.background.stops || ['#888888'])[0];
+      if (d.noText) { spec.texts = []; spec.noText = true; }
+      if (d.noPhoto) { spec.photoSlot = null; delete spec.photoQuery; }
+      // background shade / no-dark / no-light
+      const fixBgHex = (hex) => {
+        let out = hex;
+        if (isNegatedColor(out, d)) out = posCols.find(h => h !== out) || pal.slots.background;
+        if (d.shadeDark && !d.shadeLight) { const hsl = vgHexToHsl(out); if (hsl.l > 0.18) out = vgHslToHex(hsl.h, hsl.s, hsl.l * 0.55); }
+        if (d.shadeLight || d.noDark) { const hsl = vgHexToHsl(out); if (hsl.l < 0.62) out = vgBlendHex(out, 0.35, '#FFFFFF'); if (hexRelLum(out) < 0.3) out = vgBlendHex(out, 0.55, '#FFFFFF'); }
+        if (d.noLight && hexRelLum(out) > 0.75) { const hsl = vgHexToHsl(out); out = vgHslToHex(hsl.h, hsl.s, Math.min(hsl.l, 0.6)); }
+        return out;
+      };
+      if (spec.background) {
+        if (spec.background.color) spec.background.color = fixBgHex(spec.background.color);
+        if (Array.isArray(spec.background.stops)) spec.background.stops = spec.background.stops.map(fixBgHex);
+      }
+      const W = spec.canvas.w, H = spec.canvas.h;
+      for (const sh of spec.shapes) {
+        if (isNegatedColor(sh.color, d)) sh.color = accentPool[0] || '#888888';
+        if (sh.borderColor && isNegatedColor(sh.borderColor, d)) sh.borderColor = accentPool[0] || '#888888';
+        // "no dark colours": a LARGE dark shape is a dark area, whatever its hue
+        if (d.noDark && sh.w * sh.h >= 0.15 * W * H && hexRelLum(sh.color) < 0.12) {
+          sh.color = vgBlendHex(sh.color, 0.15, bgHexNow() === sh.color ? '#FFFFFF' : bgHexNow());
+        }
+      }
+      if (!d.noText) {
+        for (const t of spec.texts) {
+          if (isNegatedColor(t.color, d)) {
+            const box = (() => { try { return vgTextBox(spec, t); } catch (e) { return null; } })();
+            const under = box ? (vgBackgroundUnder(spec, box) || '#FFFFFF') : '#FFFFFF';
+            const cands = [...new Set([...posCols, ...Object.values(pal.slots), '#000000', '#FFFFFF'])].filter(h => !isNegatedColor(h, d));
+            // Prompt-named colours first: the FIRST candidate that meets
+            // the contrast threshold wins (pure max-contrast always picks
+            // black/white and erases the prompt's own colour choices).
+            const need = t.size >= 40 ? 3.0 : 4.5;
+            let best = null, bestR = -1;
+            for (const c of cands) { const r = vgContrastRatio(c, under); if (r > bestR) { bestR = r; best = c; } if (r >= need) { best = c; break; } }
+            if (best) t.color = best;
+          }
+        }
+      }
+      if (spec.iconRow) {
+        if (isNegatedColor(spec.iconRow.color, d)) spec.iconRow.color = accentPool[0] || '#FFFFFF';
+        if (spec.iconRow.badge && isNegatedColor(spec.iconRow.badge, d)) spec.iconRow.badge = accentPool[1] || '#17222E';
+      }
+      if (Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) if (isNegatedColor(g.color, d)) g.color = accentPool[0] || g.color;
+      if (d.bold && !d.noText) for (const t of spec.texts) if (t.role === 'headline') { t.weight = 900; t.size = Math.round(t.size * 1.12); }
+      if (d.elegant && !d.noText) for (const t of spec.texts) {
+        if (t.role === 'kicker') t.letterSpacing = Math.max(t.letterSpacing || 0, 5);
+        if (t.role === 'headline') { t.letterSpacing = Math.max(t.letterSpacing || 0, 2); if (t.weight === 900) t.weight = 700; }
+      }
+      if (d.clean) { spec.grain = 0; spec.glowSpots = []; for (const sh of spec.shapes) { sh.shadow = false; sh.glow = false; } }
+      if (d.soft && Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) g.opacity = Math.min(g.opacity || 0.2, 0.15);
+      // Colours produced BY the prompt's own words (shade shifts, negation
+      // replacements) are prompt colours: register them so the palette QC
+      // exemption treats them like any other prompt-named colour.
+      const reg = (h) => { if (h && /^#[0-9a-f]{6}$/i.test(h)) { const u = h.toUpperCase(); if (!spec.promptColors.includes(u)) spec.promptColors.push(u); } };
+      if (spec.background) { reg(spec.background.color); (spec.background.stops || []).forEach(reg); }
+      for (const sh of spec.shapes) { reg(sh.color); if (sh.borderColor) reg(sh.borderColor); }
+      for (const t of spec.texts) reg(t.color);
+      if (spec.iconRow) { reg(spec.iconRow.color); if (spec.iconRow.badge) reg(spec.iconRow.badge); }
+      spec.directivesApplied = {
+        negatedColors: d.negatedColors, noText: !!d.noText, noPhoto: !!d.noPhoto, noDark: !!d.noDark,
+        shade: d.shadeDark ? 'dark' : (d.shadeLight ? 'light' : null),
+        style: [d.bold && 'bold', d.elegant && 'elegant', d.clean && 'clean', d.soft && 'soft'].filter(Boolean)
+      };
     }
     /* ---------- v4.5: curated commercial palettes ---------- */
     const PROMPT_PALETTES = [
@@ -29865,6 +30009,7 @@ module.exports = ZStream;
       }
       const pcPrompt = extractPromptColors((document.getElementById('promptInput') || {}).value || '');
       spec.promptColors = pcPrompt.all;
+      spec.directives = pcPrompt.directives || null;
       if (pcPrompt.background) spec.background = { type: 'solid', color: pcPrompt.background }; // explicit prompt background colour wins over the model + palette
       const rawShapes = Array.isArray(raw.shapes) ? raw.shapes.slice(0, 16) : [];
       for (const s of rawShapes) {
@@ -29992,7 +30137,7 @@ module.exports = ZStream;
       while (total > 56 && popWhere(spec.texts, t => !t.decor)) total = countSpecElements(spec);
       while (total > 56 && popWhere(spec.shapes, s => !!s.decor)) total = countSpecElements(spec);
       while (total > 56 && spec.texts.length) { spec.texts.pop(); total = countSpecElements(spec); }
-      if (!spec.texts.length) throw new Error('Layout contained no usable text elements.');
+      if (!spec.texts.length && !(spec.directives && spec.directives.noText)) throw new Error('Layout contained no usable text elements.');
       // v4.1 visual-defect guards: deterministic overlap + contrast repair.
       // Runs for every model spec — fresh generations, all 3 variations and
       // refine results all pass through this validator.
@@ -30022,6 +30167,15 @@ module.exports = ZStream;
       try { finalPalettePass(spec); } catch (e) { /* palette pass must never break generation */ }
       try { repairSpecTypography(spec); } catch (e) { /* typography floor must never break generation */ }
       try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
+      // Natural-prompt directives LAST (negations, shade, descriptive
+      // words): nothing after this point may reintroduce a banned colour
+      // or a removed element. Contrast/containment re-runs only move or
+      // re-lightness existing colours, never swap in new hues.
+      try { enforcePromptDirectives(spec, spec.directives); } catch (e) { /* directives must never break generation */ }
+      try { repairSpecVisuals(spec); } catch (e) { /* guards must never break generation */ }
+      try { repairSpecContainment(spec); } catch (e) { /* guards must never break generation */ }
+      if (spec.directives && spec.directives.noText) { spec.texts = []; spec.noText = true; }
+      if (spec.directives && spec.directives.noPhoto) { spec.photoSlot = null; delete spec.photoQuery; }
       return spec;
     }
     /* ---------- visual-defect guards (v4.1) ----------
@@ -30999,6 +31153,9 @@ module.exports = ZStream;
         '- PROMO COMPLETENESS: advertising/promotional designs (productad, food, socialad, beautyad, techad, social, productscene, luxurypromo, fitnessposter, gamingposter, automotivead, realestateflyer, travelflyer, restaurantbranding) must NOT be sparse: include a headline, a subheadline or offer badge, the photo slot, at least one info card or list block, a CTA pill, and a contact/icon row where relevant — at least 8 elements spread over the whole canvas, with no large empty band in the middle.',
         '- Text roles: kicker, headline, subheadline, body, list, contact, logo, badge, cta. A "list" text uses "lines":["...","..."] instead of "text". Multi-line non-list text may use \\n inside "text".',
         '- Use the user\'s own words VERBATIM where they give text (names, headlines, phone numbers, email, prices). Otherwise invent plausible professional copy for the business type. Contact details: use only what the user gave, or clearly generic placeholders like +1 555 012 3456.',
+        '- NEGATIONS ARE HARD CONSTRAINTS: "no X", "without X", "not X" means X must be ABSENT from the layout — no photoSlot when the user says no photo / no people, no texts at all when they say no text / no words, and a negated colour must not appear anywhere (background, shapes, decor, texts, icons). "No dark colours" means a light background and no large dark shapes; "no light colours" means no pale/white background.',
+        '- SHADE WORDS: "dark" before a colour or background means use a clearly darkened version of it; "light" means a clearly lightened version. A "light background" request must produce a background whose lightness is obviously high, never a dark navy/black backdrop.',
+        '- DESCRIPTIVE WORDS MAP TO DESIGN: bold = weight-900 headline, larger type; elegant = generous letterSpacing on kicker/headline, restrained palette, thin dividers; clean / simple / minimal = flat shapes, no glow, no grain, generous margins; soft = low-opacity glow, gentle gradient. Colours NAMED in the request must be used as given (exact hex equivalents) — they outrank the palette; the palette only fills gaps the request leaves open.',
         '- MARKETPLACE RULES: original designs only. NEVER use real brand names, logos or trademarks (the iconRow icon names are generic symbols, not logos). No watermarks. Never promise sales or approval anywhere in the copy.',
         '- photoSlot: include ONLY when the design needs a person/product photo; shape is rect, rounded or circle; otherwise use null.',
         '- photoQuery: when photoSlot is present, write a COMMERCIAL stock-photo search phrase (4-9 words) the way a photo buyer searches: subject + setting + the word "photography". Per module: food/restaurant -> "gourmet burger advertising photography dark background"; beauty/cosmetics/luxury -> "luxury perfume bottle product photography"; business/agency -> "smiling businessman laptop office photography"; fitness -> "athlete workout gym photography dark"; real estate -> "modern house exterior architecture photography"; tech -> "smartphone gadget product photography studio"; travel -> "tropical beach destination photography aerial". Otherwise null.',
@@ -31463,7 +31620,11 @@ module.exports = ZStream;
       const found = new Set(textLayers.map(l => norm(l.text.text)));
       const expected = promptTextParts(state.width, state.height).map(p => norm(p.text));
       const missing = expected.filter(e => e && !found.has(e));
-      checks.push({ label: 'Text layers are genuine editable text layers', pass: textLayers.length >= 1 && missing.length === 0, detail: textLayers.length + ' text layers' + (missing.length ? ('; missing: ' + missing.slice(0, 2).join(' ; ')) : '') });
+      if (spec && spec.noText) {
+        checks.push({ label: 'Text layers are genuine editable text layers', pass: textLayers.length === 0, detail: 'prompt asked for no text — ' + textLayers.length + ' text layers present' });
+      } else {
+        checks.push({ label: 'Text layers are genuine editable text layers', pass: textLayers.length >= 1 && missing.length === 0, detail: textLayers.length + ' text layers' + (missing.length ? ('; missing: ' + missing.slice(0, 2).join(' ; ')) : '') });
+      }
       if (spec && spec.photoSlot) {
         const photoLayer = leaves.find(l => l.name === PROMPT_LAYER_NAMES.artwork);
         checks.push({ label: 'Photo is its own replaceable image layer', pass: !!photoLayer, detail: photoLayer ? photoLayer.name : 'photo layer not found' });
@@ -31610,7 +31771,11 @@ module.exports = ZStream;
         const Wq = spec.canvas.w;
         const headTexts = (spec.texts || []).filter(t => t.role === 'headline');
         const headSize = headTexts.length ? Math.max(...headTexts.map(t => t.size)) : ((spec.texts || []).length ? Math.max(...spec.texts.map(t => t.size)) : 0);
-        checks.push({ label: 'Headline legible at thumbnail size', pass: headSize >= Wq * 0.06 - 1, detail: headSize + 'px vs ' + Math.round(Wq * 0.06) + 'px minimum (6% of width)' });
+        if (spec.noText) {
+          checks.push({ label: 'Headline legible at thumbnail size', pass: true, detail: 'prompt asked for no text — no headline required' });
+        } else {
+          checks.push({ label: 'Headline legible at thumbnail size', pass: headSize >= Wq * 0.06 - 1, detail: headSize + 'px vs ' + Math.round(Wq * 0.06) + 'px minimum (6% of width)' });
+        }
         const bodyTexts = (spec.texts || []).filter(t => t.role === 'body' || t.role === 'list');
         if (bodyTexts.length) {
           const bodySize = Math.min(...bodyTexts.map(t => t.size));
