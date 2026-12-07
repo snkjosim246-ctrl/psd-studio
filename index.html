@@ -29536,6 +29536,71 @@ module.exports = ZStream;
       if (fam === 'neutral') return false;
       return d.negatedColors.some(nc => colorFamilyId(nc) === fam);
     }
+    /* Reflow after a directive removed the photo slot: a photo-centric
+       model layout otherwise keeps a large empty band where the photo
+       was (re-audit P1 — prompt-compliant but not sellable). The flow
+       content under any top anchor band is re-centred in the freed
+       region: the biggest internal empty band is closed to a natural
+       gap, sparse content is scaled up modestly, and the group is
+       vertically centred — positions only change, never colours/text. */
+    function reflowAfterPhotoRemoval(spec) {
+      const W = spec.canvas.w, H = spec.canvas.h;
+      const items = [];
+      const boxOf = (it) => {
+        if (it.kind === 'shape') return vgBoxOf(it.ref);
+        if (it.kind === 'text') return vgTextBox(spec, it.ref);
+        const r = it.ref;
+        return { x0: r.x - r.size / 2, y0: r.y - r.size / 2, x1: r.x + (r.icons.length - 1) * r.size * 1.55 + r.size / 2, y1: r.y + r.size / 2, w: 0, h: r.size };
+      };
+      for (const sh of spec.shapes) items.push({ kind: 'shape', ref: sh });
+      for (const t of spec.texts) items.push({ kind: 'text', ref: t });
+      if (spec.iconRow) items.push({ kind: 'icons', ref: spec.iconRow });
+      for (const it of items) { try { it.box = boxOf(it); } catch (e) { it.box = null; } }
+      const live = items.filter(it => it.box);
+      if (!live.length) return;
+      // top anchors: shapes flush with the top edge spanning most of the width
+      let anchorBottom = 0;
+      for (const it of live) if (it.kind === 'shape' && it.box.y0 <= H * 0.02 && it.box.w >= W * 0.6) anchorBottom = Math.max(anchorBottom, it.box.y1);
+      const flow = live.filter(it => (it.box.y0 + it.box.y1) / 2 > anchorBottom);
+      if (!flow.length) return;
+      const regionTop = anchorBottom, regionBottom = H * 0.985;
+      // largest vertical empty band inside the flow region
+      const spans = flow.map(it => [Math.max(it.box.y0, regionTop), Math.min(it.box.y1, regionBottom)]).filter(s => s[1] > s[0]).sort((a, b) => a[0] - b[0]);
+      let bandTop = regionTop, bandBot = regionTop, cursor = regionTop;
+      for (const [a, b] of spans) { if (a > cursor && a - cursor > bandBot - bandTop) { bandTop = cursor; bandBot = a; } cursor = Math.max(cursor, b); }
+      const bandH = bandBot - bandTop;
+      if (bandH < 0.15 * H) return; // no real hole — leave the composition alone
+      const moveY = (it, dy) => {
+        const r = it.ref;
+        if (it.kind === 'shape') { r.y = Math.round(r.y + dy); if (r.type === 'polygon' && r.points) r.points = r.points.map(p => [p[0], Math.round(p[1] + dy)]); }
+        else r.y = Math.round(r.y + dy);
+        it.box = boxOf(it);
+      };
+      // (1) close the band down to a natural gap
+      const shift = bandH - Math.round(H * 0.055);
+      if (shift > 0) for (const it of flow) if (it.box.y0 >= bandBot - 2) moveY(it, -shift);
+      const bbox = () => flow.reduce((acc, it) => ({ y0: Math.min(acc.y0, it.box.y0), y1: Math.max(acc.y1, it.box.y1) }), { y0: Infinity, y1: -Infinity });
+      // (2) modest scale-up when the surviving content is sparse
+      let bb = bbox();
+      if (bb.y1 - bb.y0 < 0.40 * (regionBottom - regionTop)) {
+        const f = 1.15, cy = (bb.y0 + bb.y1) / 2;
+        for (const it of flow) {
+          const r = it.ref, c = (it.box.y0 + it.box.y1) / 2;
+          if (it.kind === 'shape') {
+            const nh = Math.round(r.h * f);
+            r.y = Math.round(cy + (c - cy) * f - nh / 2); r.h = nh;
+            if (r.radius) r.radius = Math.min(Math.round(r.radius * f), Math.min(r.w, r.h) / 2);
+          } else if (it.kind === 'text') { r.size = Math.round(r.size * f); r.y = Math.round(cy + (r.y - cy) * f); }
+          else { r.size = Math.round(r.size * f); r.y = Math.round(cy + (r.y - cy) * f); }
+          it.box = boxOf(it);
+        }
+        bb = bbox();
+      }
+      // (3) vertically centre the flow group in the freed region
+      const dy = Math.round((regionTop + regionBottom) / 2 - (bb.y0 + bb.y1) / 2);
+      if (dy) for (const it of flow) moveY(it, dy);
+      spec.reflowApplied = { band: Math.round(bandH), shift: Math.round(Math.max(0, shift)) };
+    }
     /* Deterministic enforcement, run LAST in validateLayoutSpec (after the
        palette passes, which must never reintroduce a banned colour). */
     function enforcePromptDirectives(spec, d) {
@@ -29545,7 +29610,10 @@ module.exports = ZStream;
       const accentPool = [...new Set([pal.slots.accent, ...posCols, pal.slots.panel, pal.slots.soft])].filter(h => h && !isNegatedColor(h, d));
       const bgHexNow = () => spec.background.type === 'solid' ? spec.background.color : (spec.background.stops || ['#888888'])[0];
       if (d.noText) { spec.texts = []; spec.noText = true; }
+      let removedPhotoRect = null;
+      if (d.noPhoto && spec.photoSlot) removedPhotoRect = { x: spec.photoSlot.x, y: spec.photoSlot.y, w: spec.photoSlot.w, h: spec.photoSlot.h };
       if (d.noPhoto) { spec.photoSlot = null; delete spec.photoQuery; }
+      const isPromptCol = (h) => !!h && (spec.promptColors || []).includes(String(h).toUpperCase());
       // background shade / no-dark / no-light
       const fixBgHex = (hex) => {
         let out = hex;
@@ -29567,17 +29635,42 @@ module.exports = ZStream;
         if (d.noDark && sh.w * sh.h >= 0.15 * W * H && hexRelLum(sh.color) < 0.12) {
           sh.color = vgBlendHex(sh.color, 0.15, bgHexNow() === sh.color ? '#FFFFFF' : bgHexNow());
         }
+        // "no dark colours" covers SMALL elements too (CTA pill bars,
+        // badges, chips): a dark colour the user did not name is replaced
+        // by the first suitable non-dark design colour — visible against
+        // the background, never a leftover dark block. Prompt-named
+        // colours are exempt: the user asked for them by name.
+        if (d.noDark && hexRelLum(sh.color) < 0.12 && !isPromptCol(sh.color)) {
+          const bg = bgHexNow();
+          const repl = [...posCols, pal.slots.accent, pal.slots.soft, pal.slots.panel, pal.slots.ink]
+            .filter(h => h && !isNegatedColor(h, d) && hexRelLum(h) >= 0.12 && vgContrastRatio(h, bg) >= 1.6)[0];
+          sh.color = repl || vgBlendHex(sh.color, 0.22, '#FFFFFF');
+          if (sh.borderColor && hexRelLum(sh.borderColor) < 0.12 && !isPromptCol(sh.borderColor)) sh.borderColor = sh.color;
+        }
       }
       if (!d.noText) {
         for (const t of spec.texts) {
-          if (isNegatedColor(t.color, d)) {
+          // A negated colour can reach this pass already laundered: the
+          // contrast walk turns banned white text on a light background
+          // into an anonymous grey, which the family test above cannot
+          // recognise as white. An achromatic text colour that is not a
+          // prompt colour, in a design where white was negated, is that
+          // laundered white — replace it like the colour it came from.
+          const launderedNeutral = d.negatedColors.includes('#FFFFFF')
+            && colorFamilyId(t.color) === 'neutral'
+            && !(spec.promptColors || []).includes(String(t.color).toUpperCase());
+          if (isNegatedColor(t.color, d) || launderedNeutral) {
             const box = (() => { try { return vgTextBox(spec, t); } catch (e) { return null; } })();
             const under = box ? (vgBackgroundUnder(spec, box) || '#FFFFFF') : '#FFFFFF';
             const cands = [...new Set([...posCols, ...Object.values(pal.slots), '#000000', '#FFFFFF'])].filter(h => !isNegatedColor(h, d));
             // Prompt-named colours first: the FIRST candidate that meets
             // the contrast threshold wins (pure max-contrast always picks
             // black/white and erases the prompt's own colour choices).
-            const need = t.size >= 40 ? 3.0 : 4.5;
+            // Bold text at 24px+ counts as large text (3.0 floor), the
+            // same convention WCAG uses — a 4.5 floor there rejected the
+            // prompt's own brown on the orange CTA pill (3.58) and
+            // substituted palette green.
+            const need = (t.size >= 40 || (t.weight >= 700 && t.size >= 24)) ? 3.0 : 4.5;
             let best = null, bestR = -1;
             for (const c of cands) { const r = vgContrastRatio(c, under); if (r > bestR) { bestR = r; best = c; } if (r >= need) { best = c; break; } }
             if (best) t.color = best;
@@ -29585,8 +29678,33 @@ module.exports = ZStream;
         }
       }
       if (spec.iconRow) {
-        if (isNegatedColor(spec.iconRow.color, d)) spec.iconRow.color = accentPool[0] || '#FFFFFF';
-        if (spec.iconRow.badge && isNegatedColor(spec.iconRow.badge, d)) spec.iconRow.badge = accentPool[1] || '#17222E';
+        let iconTouched = false;
+        if (isNegatedColor(spec.iconRow.color, d)) { spec.iconRow.color = accentPool[0] || '#FFFFFF'; iconTouched = true; }
+        if (spec.iconRow.badge && isNegatedColor(spec.iconRow.badge, d)) { spec.iconRow.badge = accentPool[1] || '#17222E'; iconTouched = true; }
+        // "no dark colours" reaches the icon row too: a dark badge disc
+        // the user never named is replaced by a non-dark colour that
+        // still reads as a disc against the background.
+        if (d.noDark && spec.iconRow.badge && hexRelLum(spec.iconRow.badge) < 0.12 && !isPromptCol(spec.iconRow.badge)) {
+          const bg = bgHexNow();
+          const repl = [...posCols, pal.slots.accent, pal.slots.soft, pal.slots.panel]
+            .filter(h => h && !isNegatedColor(h, d) && hexRelLum(h) >= 0.12 && vgContrastRatio(h, bg) >= 1.5)[0];
+          spec.iconRow.badge = repl || vgBlendHex(spec.iconRow.badge, 0.28, '#FFFFFF');
+          iconTouched = true;
+        }
+        if (d.noDark && spec.iconRow.color && hexRelLum(spec.iconRow.color) < 0.12 && !isPromptCol(spec.iconRow.color)) {
+          const under = spec.iconRow.badge || bgHexNow();
+          const repl = [...posCols, pal.slots.ink, pal.slots.accent]
+            .filter(h => h && !isNegatedColor(h, d) && vgContrastRatio(h, under) >= 3)[0];
+          if (repl) { spec.iconRow.color = repl; iconTouched = true; }
+        }
+        // If enforcement changed either icon colour, the pair must still
+        // read: glyph on badge at ≥3:1, prompt colours first.
+        if (iconTouched && spec.iconRow.badge && vgContrastRatio(spec.iconRow.color, spec.iconRow.badge) < 3) {
+          const cands = [...new Set([...posCols, pal.slots.ink, pal.slots.accent, '#000000', '#FFFFFF'])].filter(h => h && !isNegatedColor(h, d));
+          let best = null, bestR = -1;
+          for (const c of cands) { const r = vgContrastRatio(c, spec.iconRow.badge); if (r > bestR) { bestR = r; best = c; } if (r >= 3) { best = c; break; } }
+          if (best) spec.iconRow.color = best;
+        }
       }
       if (Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) if (isNegatedColor(g.color, d)) g.color = accentPool[0] || g.color;
       if (d.bold && !d.noText) for (const t of spec.texts) if (t.role === 'headline') { t.weight = 900; t.size = Math.round(t.size * 1.12); }
@@ -29596,6 +29714,8 @@ module.exports = ZStream;
       }
       if (d.clean) { spec.grain = 0; spec.glowSpots = []; for (const sh of spec.shapes) { sh.shadow = false; sh.glow = false; } }
       if (d.soft && Array.isArray(spec.glowSpots)) for (const g of spec.glowSpots) g.opacity = Math.min(g.opacity || 0.2, 0.15);
+      // A removed photo must not leave a composition hole behind.
+      if (removedPhotoRect) { try { reflowAfterPhotoRemoval(spec); } catch (e) { /* reflow must never break generation */ } }
       // Colours produced BY the prompt's own words (shade shifts, negation
       // replacements) are prompt colours: register them so the palette QC
       // exemption treats them like any other prompt-named colour.
@@ -29686,6 +29806,16 @@ module.exports = ZStream;
         if (set.has(up) || PALETTE_NEUTRALS.includes(up)) return hex;
         if ((spec.promptColors || []).includes(up)) return hex; // UNLIMITED: explicit prompt colour wins
         snaps++;
+        // A prompt-NEGATED colour must never be laundered by the snap into
+        // an anonymous neutral (a banned red band snapped to flat grey in
+        // the re-audit): replace it with a real palette colour instead —
+        // enforcePromptDirectives can no longer recognise it after a
+        // nearest-match snap destroys the hue.
+        if (spec.directives && isNegatedColor(up, spec.directives)) {
+          const repl = [pal.slots.accent, pal.slots.panel, pal.slots.soft, pal.slots.background]
+            .find(h => h && !isNegatedColor(h, spec.directives));
+          if (repl) return repl;
+        }
         return nearestPaletteHex(hex, pal);
       };
       if (spec.background) {
@@ -29725,9 +29855,41 @@ module.exports = ZStream;
         if (inPal(t.color)) continue;
         let under = '#ffffff';
         try { under = vgBackgroundUnder(spec, vgTextBox(spec, t)) || '#ffffff'; } catch (e) { /* keep default */ }
-        let best = null, bestRatio = -1;
-        for (const c of cands) { const r = vgContrastRatio(c, under); if (r > bestRatio) { bestRatio = r; best = c; } }
-        if (best) { t.color = best; spec.paletteSnaps = (spec.paletteSnaps || 0) + 1; }
+        // Directive-aware guard: when the prompt negated white, an
+        // achromatic text colour here is the contrast walk's laundered
+        // version of the model's banned white — snap it to a PROMPT
+        // colour (first that meets the contrast floor), never to an
+        // arbitrary palette colour the user never named.
+        const dirW = spec.directives;
+        if (dirW && (dirW.negatedColors || []).includes('#FFFFFF') && colorFamilyId(t.color) === 'neutral'
+            && !(spec.promptColors || []).includes(String(t.color).toUpperCase())) {
+          const needW = (t.size >= 40 || (t.weight >= 700 && t.size >= 24)) ? 3.0 : 4.5;
+          const pool = [...new Set([...(spec.promptColors || []), ...Object.values(pal.slots), '#000000', '#FFFFFF'])]
+            .filter(h => !isNegatedColor(h, dirW));
+          let bestW = null, bestWR = -1;
+          for (const c of pool) { const r = vgContrastRatio(c, under); if (r > bestWR) { bestWR = r; bestW = c; } if (r >= needW) { bestW = c; break; } }
+          if (bestW) { t.color = bestW; spec.paletteSnaps = (spec.paletteSnaps || 0) + 1; continue; }
+        }
+        // Pick the palette candidate NEAREST the design's own colour that
+        // still meets the contrast floor — pure max-contrast always lands
+        // on #000000, which slammed P3's muted-gold "Reception to follow"
+        // to solid black, heavier than every sibling line. Max-contrast
+        // remains only as the fallback when nothing nearby is legible.
+        const large = t.size >= Math.max(40, 0.04 * Math.min(spec.canvas.w, spec.canvas.h)) || (t.weight >= 700 && t.size >= 24);
+        const need = large ? 3.0 : 4.0;
+        const [or_, og, ob] = hexToRgbArr(t.color);
+        let bestNear = null, bestDist = Infinity, bestAny = null, bestRatio = -1;
+        for (const c of cands) {
+          const r = vgContrastRatio(c, under);
+          if (r > bestRatio) { bestRatio = r; bestAny = c; }
+          if (r >= need) {
+            const [cr, cg, cb] = hexToRgbArr(c);
+            const dist = (cr - or_) * (cr - or_) + (cg - og) * (cg - og) + (cb - ob) * (cb - ob);
+            if (dist < bestDist) { bestDist = dist; bestNear = c; }
+          }
+        }
+        const pick = bestNear || bestAny;
+        if (pick) { t.color = pick; spec.paletteSnaps = (spec.paletteSnaps || 0) + 1; }
       }
     }
     function repairSpecTypography(spec) {
@@ -30313,7 +30475,11 @@ module.exports = ZStream;
     function vgContrastFor(spec, t, box) {
       const bgHex = vgBackgroundUnder(spec, box);
       if (!bgHex) return null;
-      const large = t.size >= Math.max(40, 0.04 * Math.min(spec.canvas.w, spec.canvas.h));
+      // WCAG large-text convention: bold text at 24px+ is large (3.0
+      // floor), same rule the directive/palette passes use — without it
+      // the repair walk darkened an on-prompt brown CTA (3.58 on orange)
+      // into an off-palette derivative that then failed palette QC.
+      const large = t.size >= Math.max(40, 0.04 * Math.min(spec.canvas.w, spec.canvas.h)) || (t.weight >= 700 && t.size >= 24);
       const threshold = large ? 3.0 : 4.0;
       return { ratio: vgContrastRatio(t.color, bgHex), threshold, bgHex };
     }
@@ -31445,7 +31611,16 @@ module.exports = ZStream;
       row.icons.forEach((nm, i) => {
         const glyph = PROMPT_ICON_GLYPH[nm];
         if (!glyph) return;
-        drawIconGlyph(ctx, glyph, row.x + i * row.size * 1.55, row.y, row.size / 2, row.badge, row.color);
+        const cx = row.x + i * row.size * 1.55, cy = row.y, r = row.size / 2;
+        // Badge disc in row.badge, glyph in row.color — the old call
+        // passed the badge as the glyph's only colour and drew no disc,
+        // so icons rendered in the badge colour (invisible when the
+        // badge matched the background). Mirrors drawFamilyIcons.
+        ctx.save();
+        ctx.fillStyle = row.badge || '#17222E';
+        ctx.beginPath(); ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        drawIconGlyph(ctx, glyph, cx, cy, r, row.color);
       });
     }
     function drawPromptLights(ctx, W, H) {
@@ -31505,7 +31680,12 @@ module.exports = ZStream;
       const row = spec.iconRow;
       const i = row.icons.indexOf(iconName);
       if (i < 0) return c;
-      drawIconGlyph(ctx, PROMPT_ICON_GLYPH[iconName], row.x + i * row.size * 1.55, row.y, row.size / 2, row.badge, row.color);
+      const cx = row.x + i * row.size * 1.55, cy = row.y, r = row.size / 2;
+      ctx.save();
+      ctx.fillStyle = row.badge || '#17222E';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawIconGlyph(ctx, PROMPT_ICON_GLYPH[iconName], cx, cy, r, row.color);
       return c;
     }
 
